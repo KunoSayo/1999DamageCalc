@@ -1,0 +1,1119 @@
+/* ============================================================
+   洞知模拟器 —— 现代深色主题（仅 insight.html 加载，覆盖 style.css）
+   设计语言：玻璃质感面板 / 金色渐变主视觉 / 无衬线字体 / 柔和阴影
+   不改任何 DOM 与类名：JS（insight.js）动态生成的节点全部兼容
+   ============================================================ */
+
+/* ---------- 设计令牌（覆盖 style.css 的 :root） ---------- */
+:root {
+  --bg: #0a0c12;
+  --bg-soft: #10141d;
+  --panel: #141926;
+  --panel-edge: rgba(148, 163, 184, 0.14);
+  --ink: #e8ecf3;
+  --ink-dim: #98a2b3;
+  --gold: #e9c46a;
+  --gold-soft: #c9a35e;
+  --accent: #7cc5b2;
+  --danger: #e5726f;
+  --radius: 14px;
+  --ring: 0 0 0 3px rgba(233, 196, 106, 0.35);
+  --hover-lift: translateY(-1px);
+  color-scheme: dark;   /* 原生控件（number 步进箭头 / select 下拉 / 弹层）按深色方案渲染 */
+}
+
+/* ---------- 全局 ---------- */
+body {
+  font-family: "Inter", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei",
+    "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(1100px 700px at 85% -10%, rgba(233, 196, 106, 0.08), transparent 60%),
+    radial-gradient(900px 600px at -10% 25%, rgba(124, 197, 178, 0.06), transparent 55%),
+    radial-gradient(800px 500px at 50% 110%, rgba(124, 197, 178, 0.04), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 细滚动条，融入深色底 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.35); }
+*::-webkit-scrollbar-track { background: transparent; }
+
+::selection { background: rgba(233, 196, 106, 0.28); }
+
+/* ---------- 顶栏 ---------- */
+.topbar { padding: 34px 16px 8px; }
+.topbar h1 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  background: linear-gradient(100deg, #f6e2b0 0%, #e9c46a 45%, #b98d45 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.subtitle { font-size: 13px; color: var(--ink-dim); letter-spacing: 0.5px; }
+
+/* 导航：胶囊分段控件 */
+.nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin: 16px auto 0;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  backdrop-filter: blur(8px);
+}
+.nav a {
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  padding: 6px 16px;
+  border-radius: 10px;
+  border-bottom: none;
+  transition: color 0.15s, background 0.15s;
+}
+.nav a:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
+.nav a.active {
+  color: #221a06;
+  font-weight: 600;
+  background: linear-gradient(135deg, #f2d693, #dcb45f);
+  box-shadow: 0 2px 10px rgba(233, 196, 106, 0.25);
+}
+
+/* ---------- 区块标题 ---------- */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--ink);
+  margin: 28px 0 12px;
+  border-left: none;
+  padding-left: 0;
+}
+.section-title::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  background: linear-gradient(135deg, #f2d693, #b98d45);
+  box-shadow: 0 0 8px rgba(233, 196, 106, 0.4);
+}
+
+.hint { color: var(--ink-dim); font-size: 12px; line-height: 1.65; }
+.hint b { color: var(--ink); font-weight: 500; }
+/* 触屏速查行：鼠标环境悬停有 title，速查行不占版面 */
+@media (hover: hover) and (pointer: fine) {
+  .chip-ops-hint { display: none; }
+}
+
+/* ---------- 卡片 ---------- */
+.card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.012)),
+    var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 表单控件 ---------- */
+.field label { color: var(--ink-dim); font-size: 12.5px; }
+.field input[type="number"],
+.field input[type="text"],
+.preset-row input[type="text"],
+.cfg-grid select {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--ink);
+  border-radius: 9px;
+  padding: 5px 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.field input[type="number"]:hover,
+.field input[type="text"]:hover,
+.cfg-grid select:hover { border-color: rgba(148, 163, 184, 0.25); }
+.field input[type="number"]:focus,
+.field input[type="text"]:focus,
+.preset-row input[type="text"]:focus,
+.cfg-grid select:focus {
+  outline: none;
+  border-color: rgba(233, 196, 106, 0.65);
+  box-shadow: var(--ring);
+  background: rgba(0, 0, 0, 0.34);
+}
+.field input:disabled { opacity: 0.45; }
+.field .unit { color: var(--ink-dim); font-size: 12px; }
+
+.cfg-grid select {
+  min-width: 150px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.cfg-grid select option { background: var(--panel); color: var(--ink); }
+
+/* 触控设备保持 16px 输入字号（iOS 不放大视口）——按文件顺序覆盖 style.css 的同规则 */
+@media (pointer: coarse) {
+  .field input[type="number"],
+  .field input[type="text"],
+  .preset-row input[type="text"],
+  .cfg-grid select { font-size: 16px; }
+}
+
+/* ---------- 按钮：通用现代风格 ---------- */
+.axis-toolbar button,
+.chip-btns button,
+.row-head button,
+.mini-btn,
+.preset-box button,
+.unit-toolbar button {
+  font-family: inherit;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--ink);
+  border-radius: 9px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s,
+    transform 0.12s, box-shadow 0.15s;
+}
+.axis-toolbar button:hover:not(:disabled),
+.mini-btn:hover:not(:disabled),
+.preset-box button:hover:not(:disabled),
+.unit-toolbar button:hover:not(:disabled) {
+  background: rgba(233, 196, 106, 0.1);
+  border-color: rgba(233, 196, 106, 0.45);
+  color: var(--gold);
+  transform: var(--hover-lift);
+}
+.axis-toolbar button:active:not(:disabled),
+.mini-btn:active:not(:disabled) { transform: translateY(0); }
+.axis-toolbar button:disabled,
+.chip-btns button:disabled,
+.mini-btn:disabled { opacity: 0.35; cursor: default; }
+
+/* 危险按钮静默态给红色线索：不可逆操作（重置 / 清空 / 删除）扫视时可预判后果 */
+.axis-toolbar button.danger,
+.mini-btn.danger,
+.chip-btns button.danger,
+.preset-box button.danger {
+  color: var(--danger);
+  border-color: rgba(229, 114, 111, 0.35);
+}
+
+.axis-toolbar button.danger:hover:not(:disabled),
+.mini-btn.danger:hover:not(:disabled),
+.preset-box button.danger:hover:not(:disabled),
+.chip-btns button.danger:hover:not(:disabled) {
+  background: rgba(229, 114, 111, 0.12);
+  border-color: rgba(229, 114, 111, 0.55);
+  color: var(--danger);
+}
+
+.mini-btn { font-size: 12px; padding: 4px 12px; color: var(--ink); align-self: auto; }   /* style.css 的 flex-start 是旧布局残留：与居中 flex 行的文字基线对齐 */
+.mini-btn:hover:not(:disabled) { color: var(--gold); }
+.mini-btn:disabled { border-color: rgba(255, 255, 255, 0.09); }
+
+.chip-btns button {
+  font-size: 11px;
+  padding: 2px 8px;
+  color: var(--ink-dim);
+  border-radius: 7px;
+}
+.chip-btns button:hover:not(:disabled) {
+  background: rgba(233, 196, 106, 0.1);
+  border-color: rgba(233, 196, 106, 0.45);
+  color: var(--gold);
+  transform: none;
+}
+.chip-btns button[aria-pressed="true"] {
+  background: rgba(233, 196, 106, 0.14);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* 键盘焦点光环 */
+/* 键盘可滚动的溢出容器（tabindex 由 JS 在溢出时挂上） */
+.cmp-scroll:focus-visible,
+.axis-strip:focus-visible {
+  outline: 2px solid rgba(233, 196, 106, 0.7);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* 分享回执改为绝对定位提示条（同 #restoreNotice 策略）：流内写入/清除会把下方对比表顶得跳动两次 */
+.share-row { position: relative; }
+#shareNotice {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 2px);   /* 显示在 share-row 上方（临时盖住轴列表末尾）：不改变流内高度 */
+  max-width: 100%;
+  background: var(--panel);
+  border: 1px solid rgba(233, 196, 106, 0.3);
+  border-radius: 9px;
+  padding: 3px 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  color: var(--gold);
+  z-index: 6;   /* 高于吸顶摘要条（z-index:5）：轴区滚到底部附近时回执不被吸附条盖住 */
+  pointer-events: none;
+}
+/* 悬浮提示被视口上缘裁切时（锚点贴近顶部）翻到锚点下方：.float-below 由 JS flipIfClipped 切换 */
+.float-below {
+  bottom: auto !important;
+  top: calc(100% + 4px);
+}
+
+/* 存方案提示条改为悬浮于工具栏右上（绝对定位）：流内插入会让换行布局的 chips 区跳动两回 */
+.axis-toolbar { position: relative; }
+.axis-toolbar .cmp-save-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 6;   /* 与 #shareNotice 同策略：高于吸顶摘要条（z-index:5），存活期内不被其盖住 */
+}
+
+/* 存方案成功的工具栏就地反馈（announce 里动态创建的 button，见 js/insight.js；点提示滚到对比表）。
+   方案名可输入 30 字：max-width + ellipsis 防窄屏撑出页面级横滚 */
+.axis-toolbar .cmp-save-tip {
+  font-size: 12px;
+  color: var(--gold);
+  background: rgba(233, 196, 106, 0.1);
+  border: 1px solid rgba(233, 196, 106, 0.35);
+  border-radius: 999px;
+  padding: 3px 12px;
+  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  font-family: inherit;
+  transform: none;
+}
+.axis-toolbar .cmp-save-tip:hover:not(:disabled) {
+  color: var(--gold);
+  background: rgba(233, 196, 106, 0.16);
+  border-color: rgba(233, 196, 106, 0.6);
+  transform: none;
+}
+
+.axis-toolbar button:focus-visible,
+.mini-btn:focus-visible,
+.chip-btns button:focus-visible,
+.run-btn:focus-visible,
+.nav a:focus-visible,
+.cfg-sidebar > summary:focus-visible,
+.cfg-fold summary:focus-visible,
+.help-details summary:focus-visible {
+  outline: 2px solid rgba(233, 196, 106, 0.7);
+  outline-offset: 2px;
+}
+
+/* ---------- 入场设置（侧栏） ---------- */
+.cfg-sidebar > summary,
+.cfg-fold summary,
+.help-details summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.cfg-sidebar > summary::-webkit-details-marker,
+.cfg-fold summary::-webkit-details-marker,
+.help-details summary::-webkit-details-marker { display: none; }
+
+.cfg-sidebar > summary { font-weight: 600; transition: color 0.15s; }
+.cfg-sidebar > summary::after,
+.cfg-fold summary::after,
+.help-details summary::after {
+  content: "⌄";
+  display: inline-block;
+  margin-left: 7px;
+  color: var(--ink-dim);
+  font-size: 12px;
+  transition: transform 0.2s, color 0.15s;
+}
+.cfg-sidebar[open] > summary::after,
+.cfg-fold[open] summary::after,
+.help-details[open] summary::after { transform: rotate(180deg); }
+.cfg-sidebar > summary:hover,
+.cfg-fold summary:hover,
+.help-details summary:hover { color: var(--gold); }
+
+.cfg-sidebar > summary.section-title { margin: 0 0 12px; }
+.cfg-sidebar > summary:hover::before { box-shadow: 0 0 12px rgba(233, 196, 106, 0.6); }
+
+/* ---------- 入场设置：窗口最左侧的固定叠加层（抽屉） ----------
+   常驻 = 46px 竖排细条贴窗口左缘（fixed 定位，不随内容滚动、不占内容流宽度）；
+   展开 = 覆盖式抽屉面板（min(400px, 92vw)，不挤压内容区，点 summary 收起）。
+   页面主体永久留出细条宽度（body 左内边距），展开时抽屉覆盖其上。 */
+.cfg-side-sec {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 46px;
+  max-width: none;
+  z-index: 90;
+  display: flex;
+  margin: 0;
+}
+.cfg-side-sec.cfg-opened,
+.cfg-side-sec:has(.cfg-sidebar[open]) { width: min(400px, 92vw); }
+.cfg-side-sec .cfg-sidebar { display: flex; flex-direction: column; width: 100%; min-width: 0; height: 100%; }
+.cfg-sidebar[open] {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 14px 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.008)), var(--panel);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 18px 0 44px rgba(0, 0, 0, 0.5);
+}
+body { padding-left: 54px; }   /* 常驻细条占位：内容不被收起态细条遮挡（抽屉展开时覆盖其上） */
+
+/* summary 状态段：展开态直接可读；收起（竖排条）由状态点（金点 = 有修改）承担 */
+.cfg-side-summary .sum-dot {
+  display: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.35);
+  flex: 0 0 auto;
+}
+.cfg-side-summary .sum-dot.on { background: var(--gold); box-shadow: 0 0 7px rgba(233, 196, 106, 0.6); }
+.cfg-side-summary .sum-mod { display: none; }   /* 仅收起竖排条内、且确有修改时显示（见下方规则） */
+.cfg-side-summary .sum-status { font-weight: 400; font-size: 12.5px; letter-spacing: 0; color: var(--ink-dim); }
+.cfg-side-summary .sum-action { font-weight: 400; font-size: 12px; color: var(--ink-dim); }
+
+/* 收起：46px 竖排细条（同特异性覆盖基础 width 规则） */
+.cfg-side-sec.cfg-collapsed { width: 46px; max-width: 46px; }
+.cfg-sidebar:not([open]) { height: 100%; }
+.cfg-sidebar:not([open]) > summary {
+  flex: 1;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  margin: 0;
+  padding: 14px 0;
+  gap: 10px;
+  justify-content: center;   /* section-title 本就是 flex：竖排下沿主轴（纵向）居中 */
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.012)), var(--panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+/* 竖排条内：文字状态与操作提示隐藏，状态点 + 箭头示能承担全部反馈；
+   有修改时灰点换为竖排「已修改」二字（金点/灰点的约定无人能凭空猜到，直接写出来） */
+.cfg-sidebar:not([open]) > summary .sum-status,
+.cfg-sidebar:not([open]) > summary .sum-action { display: none; }
+.cfg-sidebar:not([open]) > summary .sum-dot { display: block; }
+.cfg-sidebar:not([open]) > summary .sum-dot.on { display: none; }
+.cfg-sidebar:not([open]) > summary .sum-dot.on + .sum-mod {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 3px;
+  color: var(--gold);
+}
+/* 装饰金方块在细条上隐藏：它与状态点 / 「已修改」同尺寸同形状，会被读成第二颗状态灯（细条自己的约定是金色 = 已修改） */
+.cfg-sidebar:not([open]) > summary::before { display: none; }
+.cfg-sidebar:not([open]) > summary::after {
+  content: "›";
+  margin: 0;
+  margin-top: 12px;
+  font-size: 14px;
+  transform: none;   /* 收起态箭头不旋转：› 指向右侧 = 向右展开 */
+}
+
+.cfg-fold summary {
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  margin: 4px 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.cfg-fold summary:hover {
+  color: var(--gold);
+  background: rgba(233, 196, 106, 0.06);
+  border-color: rgba(233, 196, 106, 0.25);
+}
+.cfg-fold { margin: 12px 0 8px; }
+.cfg-fold[open] summary { margin-bottom: 10px; }
+
+.insight-config { padding: 14px 16px; }
+/* 双击标签恢复默认值：阻止浏览器双击选词高亮（与恢复提示条叠印时像「又一层标错」） */
+.insight-config label[for] { user-select: none; }
+.cfg-io { gap: 8px; margin-top: 0; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.cfg-grid { gap: 6px 14px; margin-bottom: 8px; }
+
+/* 角色面板小卡 */
+.char-grid { gap: 10px; margin-top: 10px; }
+.char-mini {
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 3px solid var(--gold-soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.2s;
+}
+.char-mini:hover { border-color: rgba(255, 255, 255, 0.14); }
+.char-mini:hover { border-top-color: #e9c46a; }
+.char-mini[data-char="c37"]  { border-top-color: #e9c46a; }
+.char-mini[data-char="hong"] { border-top-color: #e76f51; }
+.char-mini[data-char="pes"]  { border-top-color: #7fc8d8; }
+.char-mini h3 {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+/* ---------- 技能轴 ---------- */
+.axis-box { padding: 16px 18px; }
+.axis-toolbar { gap: 8px; margin-bottom: 12px; }
+.axis-toolbar button { padding: 6px 14px; font-size: 13px; }
+.axis-toolbar button small { color: var(--ink-dim); font-weight: 400; margin-left: 5px; font-size: 11px; }
+.ins-pos { font-size: 12px; color: var(--gold-soft); }
+
+/* 资源条 chips：胶囊化 */
+.axis-strip { gap: 6px; margin-bottom: 12px; max-height: 9.5em; overflow-y: auto; }   /* 长轴时 chips 区自滚动，不把轴步骤列表推出一屏 */
+/* 未滚到底 / 未滚到顶时的覆盖式渐隐示能（.strip-fade(-top) 由 JS 挂在包裹层 .axis-strip-wrap 上）。
+   伪元素绝对定位在包裹层（不滚动）的可视盒上下缘，零布局副作用、不随内容滚动；
+   覆盖式遮罩与公式行 hit-wrap 的示能强度一致（inset 阴影盖不住半透明胶囊底，示能过弱） */
+.axis-strip-wrap { position: relative; margin-bottom: 12px; }
+.axis-strip { margin-bottom: 0; }
+.axis-strip-wrap.strip-fade-top::before,
+.axis-strip-wrap.strip-fade::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14px;
+  pointer-events: none;
+  z-index: 1;
+  border-radius: 4px;
+}
+.axis-strip-wrap.strip-fade-top::before {
+  top: 0;
+  background: linear-gradient(0deg, rgba(24, 29, 41, 0), #181d29 90%);   /* 收尾色按 .card 渐变叠 panel 的实际合成取值（同 hit-wrap 口径），不形成暗带 */
+}
+.axis-strip-wrap.strip-fade::after {
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(24, 29, 41, 0), #181d29 90%);
+}
+.axis-summary {
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  color: var(--gold-soft);
+  /* 不透明合成底色（与 .card 一致）：吸顶时透不出滚过的轴卡文字 */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.012)), var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 11px;
+  /* 长轴滚动时摘要条（当前期望 + 查看结果入口 + 隐含的插入位置提示语义）保持可见 */
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.res-chip {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 2px 11px;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+.res-chip.res-bad {
+  color: var(--danger);
+  background: rgba(229, 114, 111, 0.08);
+  border-color: rgba(229, 114, 111, 0.4);
+}
+.res-chip.res-term {
+  color: var(--gold);
+  background: rgba(233, 196, 106, 0.08);
+  border: 1px solid rgba(233, 196, 106, 0.35);
+  border-style: solid;
+  font-weight: 500;
+}
+
+/* 轴步骤卡 */
+.axis-list { gap: 7px; }
+/* 吸顶摘要条不感知 focus 滚动：给轴卡内焦点目标留出遮挡带高度的滚动余量，Shift+Tab / ↑↓ 不被盖住。
+   中间档（721–1180px）摘要条可能折成两行（约 70px + top 8px），56px 不够；≤720px 单列另有更高一档 */
+.axis-box button,
+.axis-chip,
+.axis-strip { scroll-margin-top: 56px; }
+@media (max-width: 1180px) {
+  .axis-box button,
+  .axis-chip,
+  .axis-strip { scroll-margin-top: 88px; }
+}
+.axis-chip {
+  gap: 9px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.01)),
+    rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-left: 3px solid var(--panel-edge);
+  border-radius: 11px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.axis-chip:hover { border-color: rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.03); }
+.axis-chip.chip-c37  { border-left-color: #e9c46a; }
+.axis-chip.chip-hong { border-left-color: #e76f51; }
+.axis-chip.chip-pes  { border-left-color: #7fc8d8; }
+.axis-chip.chip-bad .chip-idx,
+.axis-chip.chip-bad .chip-name,
+.axis-chip.chip-bad .chip-st { opacity: 0.85; }   /* 含卡片白渐变的完整合成栈实算 ≈4.9–5.1:1 达 AA（0.78 贴线不足）；弱化语义靠红 tint 底与 ⚠ 行表达 */
+.chip-warn-sub { opacity: 1; }                    /* style.css 的 0.85 实算 4.05:1 不达标：跳过原因 / 出手概率是玩家决定删不删的依据 */
+.axis-chip.chip-bad { background: rgba(229, 114, 111, 0.05); }
+/* 轴末自动终结攻击卡：非编排步（不可交互），虚线边框 + 弱化 hover 与可编辑步骤卡区分；编号位用「终」字 */
+.axis-chip.chip-term-auto { border-style: dashed; cursor: default; }
+.axis-chip.chip-term-auto:hover { background: rgba(255, 255, 255, 0.015); border-color: rgba(255, 255, 255, 0.12); }
+.axis-chip.chip-term-auto .chip-idx { font-size: 12px; }
+.axis-chip.chip-term-none { border-style: dashed; opacity: 0.75; cursor: default; }
+.axis-chip.chip-term-none:hover { background: none; border-color: rgba(255, 255, 255, 0.1); }
+.axis-chip.chip-selected {
+  /* 选中强调只染上/右/下三边：3px 角色色左条是身份线索（与 hover:none 中和层的保护口径一致），不整条染金 */
+  border-top-color: rgba(233, 196, 106, 0.7);
+  border-right-color: rgba(233, 196, 106, 0.7);
+  border-bottom-color: rgba(233, 196, 106, 0.7);
+  box-shadow: 0 0 0 1px rgba(233, 196, 106, 0.35), 0 0 18px rgba(233, 196, 106, 0.18);
+}
+.axis-chip:focus-visible {
+  outline: 2px solid rgba(233, 196, 106, 0.7);
+  outline-offset: 1px;
+}
+.chip-idx {
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 20px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  padding: 1px 0;
+}
+.chip-name { color: var(--ink); font-weight: 600; min-width: 110px; }
+.chip-warn { color: var(--danger); font-size: 11.5px; }
+.chip-auto {
+  font-size: 11px;
+  color: var(--gold);
+  background: rgba(233, 196, 106, 0.09);
+  border: 1px solid rgba(233, 196, 106, 0.35);
+  border-radius: 999px;
+  padding: 1px 9px;
+}
+.chip-st {
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 7px;
+  padding: 2px 8px;
+}
+.chip-btns { gap: 4px; }
+
+/* 逐击伤害块（轴步骤卡内下方独占一行）：期望 / 不暴击 / 暴击 三口径 + 原始属性行。
+   数值为按当前种子预演的该步实伤，口径与下方计算结果的概率枚举不同（见帮助列表） */
+.chip-calc {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 18px;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.09);
+  font-size: 11px;
+  line-height: 1.75;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.chip-calc .chip-dmg b { color: #f0955e; font-weight: 700; font-size: 12.5px; }
+.chip-calc .chip-dmg i { font-style: normal; }
+.chip-calc .chip-fac b { color: var(--ink); font-weight: 600; }
+/* 归属前缀（角色·技能，角色色）与「预演」口径徽标：插队攻击与主攻击共用一卡时防误读；
+   「预演」徽标常驻可见——轴上数值与下方计算结果（概率加权）同名「期望」但不等值，没有它玩家会怀疑哪边算错 */
+.chip-calc .chip-who { font-weight: 600; margin-right: 10px; }
+.chip-calc .chip-mode {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--gold);
+  background: rgba(233, 196, 106, 0.1);
+  border: 1px solid rgba(233, 196, 106, 0.35);
+  border-radius: 999px;
+  padding: 0 7px;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+/* 「标签+数值」原子：CJK 任意断行不再把「最可能 / 不暴击」拆词、把「期望」与其数值分家。
+   chip-dmg / chip-fac 必须是折行 flex：np 原子拼接时无空白字符，inline 断行没有断点，
+   flex item 之间才有折行机会（否则整行成为一个不可断的 400px+ 长条把页面撑宽） */
+.chip-calc .chip-dmg,
+.chip-calc .chip-fac { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.chip-dmg .np,
+.chip-fac .np,
+.axis-summary .np { white-space: nowrap; }
+/* 额外伤害行（稳态段类，如 37 的【稳态本源创伤】）：独占一行排在预演口径下；
+   该伤害已含于期望，但倍率行只写基础倍率——不单列会被手算漏掉（↳ 前缀表从属关系） */
+.chip-calc .chip-extra { flex: 1 1 100%; padding-left: 14px; }
+
+/* 窄屏「⋯」操作折叠：展开钮只在 ≤720px 存在；未展开时其余操作按钮隐藏，展开后全部恢复 */
+.chip-btns button[data-act="more"] { display: none; }
+@media (max-width: 720px) {
+  .chip-btns button[data-act="more"] { display: inline-block; color: var(--gold); }
+  .axis-chip:not(.btns-open) .chip-btns > button:not([data-act="more"]) { display: none; }
+  /* 资源速记加了「N后」前缀与「·」分隔后变长：窄屏放行折行，nowrap 会把整卡/整页撑宽 */
+  .chip-st { white-space: normal; }
+}
+
+/* 帮助列表 / 说明：保留原生列表语义（list-style:none 会让 WebKit 读屏丢失列表角色），仅给 marker 着色。
+   宽屏 1280px 容器下单行 150+ 字符扫读困难：限行宽 */
+.help-list {
+  font-size: 12px;
+  color: var(--ink-dim);
+  line-height: 1.75;
+  padding-left: 18px;
+  max-width: 75em;
+}
+.help-list li { margin: 5px 0; }
+.help-list li::marker { color: rgba(233, 196, 106, 0.55); }
+.help-details { margin-top: 8px; font-size: 12px; max-width: 75em; }
+.help-details summary { color: var(--gold-soft); font-weight: 500; padding: 3px 0; }
+.help-details[open] summary { margin-bottom: 6px; }
+
+/* ---------- 分享 / 对比 ---------- */
+.share-row { gap: 8px; margin-top: 12px; }
+
+.compare-box { margin-top: 14px; }
+.cmp-scroll { overflow-x: auto; border-radius: 10px; }
+.cmp-table { border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cmp-table th, .cmp-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  text-align: left;
+}
+.cmp-table thead th {
+  color: var(--ink-dim);
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  white-space: nowrap;   /* 窄列（如「佩施塔」）不竖排断字 */
+}
+.cmp-table tbody tr { transition: background 0.12s; }
+.cmp-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+.cmp-table tbody tr:last-child td, .cmp-table tbody tr:last-child th { border-bottom: none; }
+.cmp-table tbody th[scope="row"] { color: var(--ink); font-weight: 600; font-size: 13px; }
+.cmp-table .cmp-foot th[scope="row"] { color: var(--ink-dim); font-weight: 500; font-size: 12px; }
+.cmp-table b { color: var(--gold); font-weight: 600; }
+.cmp-table .seq-prob { color: var(--gold); font-weight: 600; white-space: nowrap; }
+.cmp-table .seq-text { font-size: 12px; color: var(--ink-dim); word-break: break-all; min-width: 220px; }
+.cmp-table .seq-sum { font-weight: 600; white-space: nowrap; }
+.cmp-table .seq-sum.seq-best { color: var(--gold); }
+.cmp-table .seq-no { color: var(--ink-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cmp-table .seq-top {
+  color: var(--gold);
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(233, 196, 106, 0.1);
+  border: 1px solid rgba(233, 196, 106, 0.35);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+/* 选择器带上 .compare-box：与 style.css 的 .compare-box .cmp-cur（0,2,0）同特异性且文档靠后，避免字重被旧主题压回 */
+.compare-box .cmp-cur { color: var(--gold); font-size: 11px; font-weight: 500; background: rgba(233, 196, 106, 0.1); border-radius: 999px; padding: 1px 8px; }
+.cmp-sub { color: var(--ink-dim); font-weight: 400; font-size: 11px; }
+.cmp-table .cmp-char { font-weight: 600; }
+.cmp-table .cmp-cnt { color: var(--ink-dim); font-size: 11.5px; }
+.cmp-table .cmp-foot td { color: var(--ink-dim); font-size: 12px; border-bottom: none; }
+@media (max-width: 1180px) {
+  /* sticky 列背景与 .card 的「渐变叠 panel」合成底色一致，避免滚动接缝 */
+  .cmp-table .seq-detail-col,
+  .compare-box .cmp-actions {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.012)), var(--panel);
+  }
+  /* 行悬停高亮同步到 sticky 列：悬停反馈不在最重要的操作按钮处断掉 */
+  .cmp-table tbody tr:hover .seq-detail-col,
+  .compare-box tbody tr:hover .cmp-actions {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.042)), var(--panel);
+  }
+}
+
+/* ---------- 结果区 ---------- */
+/* 结算自动触发（文案已注明「无需点击」），故为次级样式：避免主 CTA 视觉诱导无意义的点击 */
+.run-btn {
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  color: var(--ink-dim);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  margin-bottom: 18px;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.run-btn:hover {
+  color: var(--gold);
+  border-color: rgba(233, 196, 106, 0.45);
+  background: rgba(233, 196, 106, 0.08);
+}
+
+.cmp-box { padding: 14px 18px; margin-bottom: 16px; }
+.cmp-box .hint { max-width: 75em; }   /* 结果区卡尾的长口径说明与 axis 区帮助文本同类：限行宽便于扫读（含 .cmp-scroll 内的总览卡尾说明） */
+.cmp-box h3, .scn-head h3 {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+
+.scn-panel { padding: 14px 18px; margin-bottom: 14px; }
+.scn-head { gap: 12px; }
+.scn-detail { margin-top: 12px; gap: 9px; }
+
+/* 逐击卡片 */
+.atk-item {
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 11px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  transition: border-color 0.15s;
+}
+.atk-item:hover { border-color: rgba(255, 255, 255, 0.14); }
+.atk-item.atk-term {
+  border-color: rgba(233, 196, 106, 0.45);
+  background:
+    linear-gradient(180deg, rgba(233, 196, 106, 0.05), rgba(233, 196, 106, 0.015)),
+    rgba(0, 0, 0, 0.18);
+}
+.atk-head { gap: 8px; margin-bottom: 5px; }
+.atk-step {
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  padding: 1px 7px;
+}
+.atk-char { font-weight: 700; }
+.atk-tag {
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.atk-seqtag {
+  color: var(--gold);
+  border-color: rgba(233, 196, 106, 0.4);
+  background: rgba(233, 196, 106, 0.08);
+}
+.atk-comp { color: var(--ink-dim); line-height: 1.7; }
+.atk-comp b { color: var(--ink); font-weight: 600; }
+.atk-proc {
+  margin-top: 6px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+  line-height: 1.8;
+}
+.atk-proc b { color: var(--ink); font-weight: 600; }
+
+.hit-formula { margin-top: 6px; color: var(--ink-dim); line-height: 1.9; font-size: 12px; }
+.hit-formula b { color: var(--ink); font-weight: 600; }
+.hit-formula .hit-eq { color: var(--gold); font-weight: 700; }
+.atk-dmg { margin-top: 5px; color: var(--ink); border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 6px; }
+.atk-dmg .atk-final { color: #f0955e; font-size: 15px; font-weight: 700; }
+.atk-dmg .atk-noatk { color: var(--ink-dim); }
+
+/* 公式行溢出渐隐遮罩：收尾色按「击卡渐变中值 × 卡片渐变中部」的实际合成取色
+   （长卡中下部比顶部渐变更暗：普通卡 ≈#141823，金卡 ≈#1c1e25），两端不出现偏亮/偏暗残影 */
+.hit-wrap.hit-ov::after {
+  background: linear-gradient(90deg, rgba(20, 24, 35, 0), #141823 85%);
+}
+.hit-wrap.hit-ov::before {
+  background: linear-gradient(270deg, rgba(20, 24, 35, 0), #141823 85%);
+}
+/* 终结击卡片底色含金色 tint：遮罩收尾色单独匹配，否则金卡上出现楔形色差 */
+.atk-item.atk-term .hit-wrap.hit-ov::after {
+  background: linear-gradient(90deg, rgba(28, 30, 37, 0), #1c1e25 85%);
+}
+.atk-item.atk-term .hit-wrap.hit-ov::before {
+  background: linear-gradient(270deg, rgba(28, 30, 37, 0), #1c1e25 85%);
+}
+
+.hit-lowprob { color: #ef9a9a; font-weight: 600; }
+.res-error { color: var(--danger); font-weight: 600; }
+.hits-sum-h3 { font-weight: 600; color: var(--gold); }
+.help-details summary:hover .hits-sum-h3 { color: var(--gold); }
+.help-details summary:focus-visible, .help-details summary:focus-visible .hits-sum-h3 { color: var(--gold); }
+#hitsCard h3:focus-visible { outline: 2px solid rgba(233, 196, 106, 0.7); outline-offset: 2px; }
+.hit-formula:focus-visible { outline: 2px solid rgba(233, 196, 106, 0.7); outline-offset: 2px; }
+.atk-item.hit-block:focus-visible { outline: 2px solid rgba(233, 196, 106, 0.7); outline-offset: 2px; }
+
+/* 日志行 */
+.log-line { font-size: 11.5px; color: var(--ink-dim); padding-left: 10px; line-height: 1.8; }
+.log-roll { color: var(--accent); }
+.log-skip { color: var(--danger); }
+.log-perm { color: var(--gold); }
+.log-chase { color: var(--accent); }
+.log-buff { color: var(--accent); }   /* 黑森林队列增益行是排轴决策关键信息：与 roll/chase 同用语义青 */
+.log-line b { color: var(--ink); font-weight: 600; }
+
+/* 高对比度模式：box-shadow 晕圈不渲染，焦点指示回退到 outline；
+   渐变裁切标题在背景不渲染 + 前景透明时整体不可见：回退到系统前景色 */
+@media (forced-colors: active) {
+  .field input[type="number"]:focus,
+  .field input[type="text"]:focus,
+  .cfg-grid select:focus {
+    outline: 2px solid;
+    outline-offset: 1px;
+  }
+  .topbar h1 {
+    background: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    color: CanvasText;
+  }
+  /* 渐变遮罩不属 background-color：强制色彩下会在浅色底上渲染成深色楔形/横带，盖住文字——直接移除 */
+  .hit-wrap.hit-ov::before,
+  .hit-wrap.hit-ov::after,
+  .axis-strip-wrap.strip-fade::after,
+  .axis-strip-wrap.strip-fade-top::before { content: none; }
+  /* 胶囊底被强制为 Canvas：当前页指示改用下划线，与普通导航项可区分 */
+  .nav a.active { border-bottom: 2px solid CanvasText; }
+  /* 金色描边/晕圈在强制色彩下退化：选中步与 aria-pressed 锚点改用非颜色线索表达（这两处承载「新步骤插到哪」的关键状态） */
+  .axis-chip.chip-selected { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .chip-btns button[aria-pressed="true"] { border-style: double; font-weight: 700; }
+}
+
+/* ---------- 提示浮层 ---------- */
+/* 空通知不渲染：通知条有 border+padding，空 span 也画出一个空胶囊叠在内容上 */
+#restoreNotice:empty,
+#shareNotice:empty { display: none; }
+#restoreNotice {
+  background: var(--panel);
+  border: 1px solid rgba(233, 196, 106, 0.3);
+  border-radius: 9px;
+  color: var(--gold);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  top: auto;                              /* 显示在 cfg-io 上方（临时盖住标题区而非数值字段）：导入 / 重置后紧接着要核对数值 */
+  bottom: calc(100% + 4px);
+}
+.restore-tip {
+  color: var(--gold);
+  background: var(--panel);               /* 与 #restoreNotice 同款提示条外观：不再裸文字叠印在下方字段上 */
+  border: 1px solid rgba(233, 196, 106, 0.3);
+  border-radius: 9px;
+  padding: 3px 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  width: max-content;                     /* 限制在 .field 宽度内折行：char-grid 多列时左列提示不横伸压到邻列标签 */
+  max-width: 100%;
+}
+/* 「恢复自动开合」就地提示：与 restore-tip / restoreNotice 统一为提示条外观，且为叠印（绝对定位悬浮锚点行上缘）：
+   流内插入会把几十击的长卡向下顶一下、2.5s 后又弹回；锚点是触发按钮所在 .hits-end 行（卡顶在长卡展开态距触发点一屏以上） */
+#hitsCard { position: relative; }
+.hits-end { position: relative; }
+.hits-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 2;
+  font-size: 12px;
+  color: var(--gold);
+  background: var(--panel);
+  border: 1px solid rgba(233, 196, 106, 0.3);
+  border-radius: 9px;
+  padding: 3px 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* 刷新闪烁（新主题下更柔和） */
+.res-flash { animation: resFlash 0.55s ease; }
+@keyframes resFlash { from { box-shadow: 0 0 0 3px rgba(233, 196, 106, 0.4); } to { box-shadow: none; } }
+.clamp-warn { border-color: var(--danger) !important; }
+
+/* 开关（页面内未直接使用，但保持主题一致） */
+.switch .track { background: rgba(255, 255, 255, 0.12); }
+.switch input:checked + .track { background: linear-gradient(135deg, #edcd7e, #d3a94f); }
+.switch input:checked + .track::after { background: #221a06; }
+
+/* ---------- footer ---------- */
+footer {
+  color: var(--ink-dim);
+  font-size: 12px;
+  padding: 24px 0 34px;
+  opacity: 0.8;
+}
+
+/* ---------- 动效敏感用户 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .res-flash { animation: none; }
+  .axis-toolbar button, .mini-btn, .chip-btns button, .run-btn,
+  .axis-chip, .res-chip, .nav a, .cmp-table tbody tr { transition: none; }
+  .run-btn:hover { transform: none; }
+}
+
+/* ---------- 触控目标放大（必须重申：本文件前面的基础规则在文档顺序上靠后，
+   会把 style.css 的同特异度媒体查询规则压回小尺寸；媒体查询不参与权重比较） ---------- */
+@media (max-width: 720px) {
+  .chip-btns button { padding: 6px 12px; font-size: 12px; }
+  .axis-toolbar button { padding: 8px 14px; }
+  .axis-toolbar .cmp-save-tip { padding: 6px 12px; font-size: 13px; }   /* 工具栏里唯一带点击行为的提示，触控目标与同级按钮同档 */
+  .axis-chip { font-size: 13px; }
+  .run-btn { padding: 12px; }
+  .mini-btn { padding: 6px 12px; font-size: 13px; }
+  /* 窄屏摘要条换行至 2-3 行（约 90-100px 高）：遮挡带变高，焦点滚动余量同步放大 */
+  .axis-box button,
+  .axis-chip,
+  .axis-strip { scroll-margin-top: 120px; }
+}
+/* ≤480px：不允许内部折行的长胶囊（含终结攻击的三口径 chip 等）会把整页撑出横向滚动，
+   连带顶部导航按更宽的页面布局被裁切——允许胶囊内折行，内容换行不丢 */
+@media (max-width: 480px) {
+  .res-chip,
+  .chip-auto { white-space: normal; }
+}
+@media (pointer: coarse) {
+  .chip-btns button { padding: 8px 12px; font-size: 12px; min-height: 32px; }   /* ✕ 删除是危险操作且与 ⧉ 复制相邻：目标提到 32px 降误触 */
+  .chip-btns { gap: 10px; }   /* 拉开邻位间距：手机上「⧉ 复制」与「✕ 删除」不易误触 */
+  .axis-toolbar button { padding: 8px 14px; }
+  .axis-toolbar .cmp-save-tip { padding: 6px 12px; font-size: 13px; min-height: 32px; }
+  .axis-chip { font-size: 13px; }
+  .mini-btn { padding: 6px 12px; font-size: 13px; min-height: 24px; }
+}
+
+/* ---------- 触屏（无 hover 能力）hover 粘连中和 ----------
+   tap 后 :hover 粘连保留：金色底/描边被误读为当前锚点状态（◉/⤵ 尤甚）。
+   hover:none 下把各 hover 态复位为静默态（本文件与 style.css 的 hover 规则一并中和，本块在文档末尾、特异性 ≥ 被覆盖项）；
+   有 hover 能力的设备（含触屏笔记本 pointer:fine + hover:hover）不受影响 */
+@media (hover: none) {
+  .axis-toolbar button:hover:not(:disabled),
+  .mini-btn:hover:not(:disabled),
+  .chip-btns button:hover:not(:disabled),
+  .preset-box button:hover:not(:disabled),
+  .unit-toolbar button:hover:not(:disabled),
+  .axis-toolbar .cmp-save-tip:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.045);
+    border-color: rgba(255, 255, 255, 0.09);
+    color: var(--ink);
+    transform: none;
+    filter: none;
+  }
+  .axis-toolbar button.danger:hover:not(:disabled),
+  .mini-btn.danger:hover:not(:disabled),
+  .chip-btns button.danger:hover:not(:disabled),
+  .preset-box button.danger:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.045);
+    border-color: rgba(229, 114, 111, 0.35);
+    color: var(--danger);
+    transform: none;
+  }
+  .chip-btns button[aria-pressed="true"]:hover:not(:disabled) {
+    background: rgba(233, 196, 106, 0.14);
+    border-color: var(--gold);
+    color: var(--gold);
+    transform: none;
+  }
+  .nav a:hover { color: var(--ink-dim); background: none; }
+  .nav a.active:hover { color: #221a06; background: linear-gradient(135deg, #f2d693, #dcb45f); }   /* active 的静默态就是金渐变：复位成它，而非清成不可读的深字裸底 */
+  .cfg-sidebar > summary:hover { color: var(--ink); }            /* 按各自静默态复位：默认 summary 是 ink、cfg-fold 是 ink-dim */
+  .cfg-fold summary:hover {
+    color: var(--ink-dim);
+    background: rgba(255, 255, 255, 0.03);   /* hover 规则改了三属性：金色 tint 底与描边一并复位，不只 color */
+    border-color: rgba(255, 255, 255, 0.05);
+  }
+  .help-details summary:hover { color: var(--gold-soft); }
+  .help-details summary:hover .hits-sum-h3 { color: var(--gold-soft); }   /* 内嵌标题变体同样复位（style.css 的 hover 染金 0,3,1，需同特异度压回） */
+  .cfg-sidebar > summary:hover::before { box-shadow: 0 0 8px rgba(233, 196, 106, 0.4); }
+  .run-btn:hover {
+    color: var(--ink-dim);
+    border-color: rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.045);
+    transform: none;
+    filter: none;
+  }
+  .axis-chip:hover {
+    border-color: rgba(255, 255, 255, 0.07);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.01)), rgba(0, 0, 0, 0.16);
+  }
+  .axis-chip.chip-selected:hover {
+    border-top-color: rgba(233, 196, 106, 0.7);   /* 与选中态同口径：只染三边，角色色左条保留 */
+    border-right-color: rgba(233, 196, 106, 0.7);
+    border-bottom-color: rgba(233, 196, 106, 0.7);
+  }
+  .axis-chip.chip-bad:hover { background: rgba(229, 114, 111, 0.05); }   /* 跳过步红 tint 底是状态线索，tap 后不丢 */
+  .axis-chip.chip-c37:hover { border-left-color: #e9c46a; }               /* 角色色左条同样是身份线索：border-color 复位别扫掉它 */
+  .axis-chip.chip-hong:hover { border-left-color: #e76f51; }
+  .axis-chip.chip-pes:hover { border-left-color: #7fc8d8; }
+  .cmp-table tbody tr:hover { background: none; }
+  .cmp-table tbody tr:hover .seq-detail-col,
+  .compare-box tbody tr:hover .cmp-actions {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.012)), var(--panel);
+  }
+  .atk-item:hover { border-color: rgba(255, 255, 255, 0.07); }
+  .atk-item.atk-term:hover { border-color: rgba(233, 196, 106, 0.45); }   /* 终结击金边是「这一击是终结攻击」的扫视线索，不被 sticky hover 抹掉 */
+  .char-mini:hover { border-color: rgba(255, 255, 255, 0.07); }
+  .char-mini[data-char="c37"]:hover { border-top-color: #e9c46a; }   /* 角色身份顶条不被 sticky hover 抹灰（与 axis-chip 左条同策略） */
+  .char-mini[data-char="hong"]:hover { border-top-color: #e76f51; }
+  .char-mini[data-char="pes"]:hover { border-top-color: #7fc8d8; }
+  .res-chip:hover { border-color: rgba(255, 255, 255, 0.08); color: var(--ink-dim); }
+  .res-chip.res-bad:hover { color: var(--danger); border-color: rgba(229, 114, 111, 0.4); }     /* 跳过 / 终结是排轴决策信息：状态色不被 sticky hover 压回中性 */
+  .res-chip.res-term:hover { color: var(--gold); border-color: rgba(233, 196, 106, 0.35); }
+  .field input[type="number"]:hover,
+  .field input[type="text"]:hover,
+  .cfg-grid select:hover { border-color: rgba(255, 255, 255, 0.09); }   /* 表单控件 hover 提亮一并复位（逐项穷举口径收口） */
+}

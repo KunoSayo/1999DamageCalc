@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>洞知模拟器 - 重返未来：1999 伤害计算器</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/insight.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>洞知模拟器</h1>
+    <p class="subtitle">37 · 红弩箭SP · 佩施塔 —— 自行编排技能轴，按轴确定性结算、逐段展示伤害</p>
+    <nav class="nav">
+      <a href="index.html">伤害计算器</a>
+      <a href="battle.html">战斗排轴</a>
+      <a href="cards.html">卡牌编辑</a>
+      <a href="insight.html" class="active">洞知模拟器</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="insight-cols">
+    <!-- 入场设置（可收起的侧边栏，默认收起把空间留给技能轴） -->
+    <section class="cfg-side-sec">
+      <details class="cfg-sidebar">
+        <summary class="section-title cfg-side-summary">
+          <span class="sum-name">入场设置</span>
+          <span class="sum-dot" aria-hidden="true"></span>
+          <span class="sum-mod" aria-hidden="true">已修改</span>
+          <span class="sum-status">—— 已按实测模板预填</span>
+          <span class="sum-action">（点击展开）</span>
+        </summary>
+        <div class="card insight-config">
+        <div class="cfg-io">
+          <button id="exportCfg" class="mini-btn">导出配置（JSON 文件）</button>
+          <button id="importCfg" class="mini-btn">导入配置（JSON 文件）</button>
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
+          <button id="resetStats" class="mini-btn danger" title="默认值取自实战测量模板">仅重置数值（保留技能轴）</button>
+          <button id="resetCfg" class="mini-btn danger" title="默认值取自实战测量模板">全部重置（数值 + 技能轴）</button>
+          <span class="hint">改动自动保存在浏览器本地；免文件分享用「复制 / 粘贴配置文本」（JSON 文件导出 / 导入同样支持）；恢复默认值：桌面双击字段标签，触屏用「仅重置数值」整体恢复。</span>
+          <span id="restoreNotice" class="hint" role="status"></span>
+          <span id="srLive" class="visually-hidden" role="status" aria-live="polite"></span>
+        </div>
+        <div class="cfg-grid">
+          <div class="field"><label for="cfgPoints">入场洞知点（6~10）</label><input type="number" id="cfgPoints" min="6" max="10" step="1" value="10" /></div>
+          <div class="field"><label for="cfgStacks">佩施塔入场层数<small>6 层档：队列每份 +20%创伤/+15%穿透；8 层档：+10%/+7.5%</small></label>
+            <select id="cfgStacks"><option value="6">6 层档</option><option value="8" selected>8 层档</option></select>
+          </div>
+          <div class="field"><label for="cfgKappa">克制伤害加成（属性克制）</label><input type="number" id="cfgKappa" min="0" step="1" value="30" /><span class="unit">%</span></div>
+        </div>
+        <div class="cfg-grid">
+          <div class="field"><label for="cfgPassiveReduce">37 被动：敌方受创减免降低（角色被动）</label><input type="number" id="cfgPassiveReduce" min="0" step="1" value="40" /><span class="unit">%</span></div>
+          <div class="field"><label for="cfgPassiveInsightReduce">37 被动：敌方洞知受创减免降低（角色被动）</label><input type="number" id="cfgPassiveInsightReduce" min="0" step="1" value="40" /><span class="unit">%</span></div>
+          <div class="field"><label for="cfgPerm">行动 5/7 次全队永久创伤加成<small>启用：5 次 +15% / 7 次 +30%（生效通道见下一项）</small></label>
+            <select id="cfgPerm"><option value="on" selected>启用</option><option value="off">关闭</option></select>
+          </div>
+          <div class="field"><label for="cfgPermChannel">行动 5/7 次永久加成生效通道<small>创伤加成面：并入创伤加减面；洞知创伤加成：并入洞知创伤乘区</small></label>
+            <select id="cfgPermChannel"><option value="face">创伤加成面</option><option value="insight" selected>洞知创伤加成</option></select>
+          </div>
+          <div class="field"><label for="cfgPesInsightBuff">佩施塔心相：施放后全队洞知创伤提升<small>不可叠加；含佩施塔当次攻击，自施放起持续生效</small></label><input type="number" id="cfgPesInsightBuff" min="0" step="0.1" value="12" /><span class="unit">%</span></div>
+          <div class="field"><label for="cfgC37Aoe">37 归谬攻击类型<small>群体会吃「受群体伤害降低」</small></label>
+            <select id="cfgC37Aoe"><option value="single">单体</option><option value="aoe" selected>群体</option></select>
+          </div>
+          <div class="field"><label for="cfgPesAoe">佩施塔黑森林攻击类型<small>群体会吃「受群体伤害降低」</small></label>
+            <select id="cfgPesAoe"><option value="single">单体</option><option value="aoe" selected>群体</option></select>
+          </div>
+          <div class="field"><label for="cfgPesSelfQueueFace">佩施塔自身施放创伤面加成<small>百分点，替代队列档位份额（穿透仍取档位值）；0 = 吃队列份额；自身施放固定仅吃加成、不消耗队列次数</small></label><input type="number" id="cfgPesSelfQueueFace" min="0" step="0.1" value="30" /><span class="unit">%</span></div>
+          <div class="field"><label for="cfgTermChase">终结技追伤口径<small>单独结算：稳态 = 终结倍率 × 稳态比例，追伤另成一段、独立取整后计入合计；并入主段：稳态 = 含追伤总倍率 × 稳态比例</small></label>
+            <select id="cfgTermChase"><option value="separate">追伤单独结算</option><option value="merged" selected>并入主段</option></select>
+          </div>
+        </div>
+
+        <details class="cfg-fold">
+          <summary>敌方属性（点击展开修改）</summary>
+          <div class="cfg-grid">
+          <div class="field"><label for="enemyDef">敌方现实防御</label><input type="number" id="enemyDef" min="0" step="1" value="1200" /></div>
+          <div class="field"><label for="enemyDefM">敌方精神防御</label><input type="number" id="enemyDefM" min="0" step="1" value="1300" /></div>
+          <div class="field"><label for="enemyReduce">敌方受创减免</label><input type="number" id="enemyReduce" min="0" step="0.1" value="50" /><span class="unit">%</span></div>
+          <div class="field"><label for="enemyInsightReduce">敌方洞知受创减免</label><input type="number" id="enemyInsightReduce" min="0" step="0.1" value="40" /><span class="unit">%</span></div>
+          <div class="field"><label for="enemyCritDef">敌方暴击防御</label><input type="number" id="enemyCritDef" min="0" step="0.1" value="30" /><span class="unit">%</span></div>
+          <div class="field"><label for="enemyAoeReduce">敌方受群体攻击伤害降低（创伤面内减点）</label><input type="number" id="enemyAoeReduce" min="0" step="0.1" value="50" /><span class="unit">%</span></div>
+          <div class="field"><label for="enemyFinalReduce">敌方最终减伤（×(1−值)）</label><input type="number" id="enemyFinalReduce" min="0" step="0.1" value="30" /><span class="unit">%</span></div>
+        </div>
+        </details>
+
+        <details class="cfg-fold">
+          <summary>技能倍率（全部可改，点击展开修改）</summary>
+          <div class="cfg-grid">
+          <div class="field"><label for="skillC37Base">37·归谬 倍率</label><input type="number" id="skillC37Base" min="0" step="1" value="800" /><span class="unit">%</span></div>
+          <div class="field"><label for="skillHongBase">红弩箭SP·击毁（单体）倍率</label><input type="number" id="skillHongBase" min="0" step="1" value="900" /><span class="unit">%</span></div>
+          <div class="field"><label for="skillHongTripleBase">红弩箭SP·三连（每第3次击毁）倍率</label><input type="number" id="skillHongTripleBase" min="0" step="1" value="2000" /><span class="unit">%</span></div>
+          <div class="field"><label for="skillHongCrit">击毁 暴伤提升</label><input type="number" id="skillHongCrit" min="0" step="1" value="60" /><span class="unit">%</span></div>
+          <div class="field"><label for="skillHongTripleCrit">三连 暴伤提升</label><input type="number" id="skillHongTripleCrit" min="0" step="1" value="80" /><span class="unit">%</span></div>
+          <div class="field"><label for="skillTermBase">终结技 倍率</label><input type="number" id="skillTermBase" min="0" step="1" value="3000" /><span class="unit">%</span></div>
+          <div class="field"><label for="skillTermCrit">终结技 暴伤提升</label><input type="number" id="skillTermCrit" min="0" step="1" value="100" /><span class="unit">%</span></div>
+          <div class="field"><label for="skillTermChase">终结技 追伤（每行动一次）</label><input type="number" id="skillTermChase" min="0" step="1" value="150" /><span class="unit">%</span></div>
+          <div class="field"><label for="skillBenRate">稳态本源创伤比例（被基础倍率 ×）</label><input type="number" id="skillBenRate" min="0" step="1" value="40" /><span class="unit">%</span></div>
+        </div>
+        </details>
+
+        <details class="cfg-fold">
+          <summary>角色面板（37 / 红弩箭SP / 佩施塔，点击展开修改）</summary>
+          <div class="char-grid">
+          <div class="char-mini" data-char="c37">
+            <h3>37</h3>
+            <div class="field"><label for="atk-c37">攻击<small>来源：面板</small></label><input type="number" id="atk-c37" data-stat="atk" value="2326" min="0" /></div>
+            <div class="field"><label for="critRate-c37">暴击率<small>来源：面板</small></label><input type="number" id="critRate-c37" data-stat="critRate" value="100" min="0" max="100" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critDmg-c37">暴击创伤<small>来源：面板</small></label><input type="number" id="critDmg-c37" data-stat="critDmg" value="237.8" min="0" max="1000" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critHeart-c37">暴击创伤加成<small>来源：心相（默认 12）</small></label><input type="number" id="critHeart-c37" data-stat="critHeart" value="12" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critPassive-c37">暴击创伤加成<small>来源：角色被动（默认 15）</small></label><input type="number" id="critPassive-c37" data-stat="critPassive" value="15" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="bonus-c37">创伤加成<small>来源：面板</small></label><input type="number" id="bonus-c37" data-stat="bonus" value="20.5" min="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="dealtChar-c37">造成伤害提升<small>来源：角色被动（默认 0）</small></label><input type="number" id="dealtChar-c37" data-stat="dealtChar" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="dealtHeart-c37">造成伤害提升<small>来源：心相（默认 0）</small></label><input type="number" id="dealtHeart-c37" data-stat="dealtHeart" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="insightBonus-c37">洞知创伤加成<small>来源：其他（模板预填 40，可改 0）</small></label><input type="number" id="insightBonus-c37" data-stat="insightBonus" value="40" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="insightStack-c37">洞知创伤叠加/行动<small>来源：心相，仅红弩箭SP</small></label><input type="number" id="insightStack-c37" data-stat="insightStack" value="0" step="0.1" disabled title="该角色无此机制" /><span class="unit">%</span></div>
+          </div>
+          <div class="char-mini" data-char="hong">
+            <h3>红弩箭SP</h3>
+            <div class="field"><label for="atk-hong">攻击<small>来源：面板</small></label><input type="number" id="atk-hong" data-stat="atk" value="2327" min="0" /></div>
+            <div class="field"><label for="critRate-hong">暴击率<small>来源：面板</small></label><input type="number" id="critRate-hong" data-stat="critRate" value="100" min="0" max="100" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critDmg-hong">暴击创伤<small>来源：面板</small></label><input type="number" id="critDmg-hong" data-stat="critDmg" value="199.5" min="0" max="1000" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critHeart-hong">暴击创伤加成<small>来源：心相（默认 0）</small></label><input type="number" id="critHeart-hong" data-stat="critHeart" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critPassive-hong">暴击创伤加成<small>来源：角色被动（默认 0）</small></label><input type="number" id="critPassive-hong" data-stat="critPassive" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="bonus-hong">创伤加成<small>来源：面板</small></label><input type="number" id="bonus-hong" data-stat="bonus" value="26" min="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="dealtChar-hong">造成伤害提升<small>来源：角色被动（默认 8）</small></label><input type="number" id="dealtChar-hong" data-stat="dealtChar" value="8" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="dealtHeart-hong">造成伤害提升<small>来源：心相（默认 16）</small></label><input type="number" id="dealtHeart-hong" data-stat="dealtHeart" value="16" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="insightStack-hong">洞知创伤叠加/己方行动<small>来源：心相，可叠加</small></label><input type="number" id="insightStack-hong" data-stat="insightStack" value="6" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="insightBonus-hong">洞知创伤加成<small>来源：其他（模板预填 40，可改 0）</small></label><input type="number" id="insightBonus-hong" data-stat="insightBonus" value="40" step="0.1" /><span class="unit">%</span></div>
+          </div>
+          <div class="char-mini" data-char="pes">
+            <h3>佩施塔</h3>
+            <div class="field"><label for="atk-pes">攻击<small>来源：面板</small></label><input type="number" id="atk-pes" data-stat="atk" value="1538" min="0" /></div>
+            <div class="field"><label for="critRate-pes">暴击率<small>来源：面板</small></label><input type="number" id="critRate-pes" data-stat="critRate" value="100" min="0" max="100" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critDmg-pes">暴击创伤<small>来源：面板</small></label><input type="number" id="critDmg-pes" data-stat="critDmg" value="155.1" min="0" max="1000" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critHeart-pes">暴击创伤加成<small>来源：心相（默认 0）</small></label><input type="number" id="critHeart-pes" data-stat="critHeart" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critPassive-pes">暴击创伤加成<small>来源：角色被动（默认 0）</small></label><input type="number" id="critPassive-pes" data-stat="critPassive" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="bonus-pes">创伤加成<small>来源：面板</small></label><input type="number" id="bonus-pes" data-stat="bonus" value="9" min="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="dealtChar-pes">造成伤害提升<small>来源：角色被动（默认 0）</small></label><input type="number" id="dealtChar-pes" data-stat="dealtChar" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="dealtHeart-pes">造成伤害提升<small>来源：心相（默认 0）</small></label><input type="number" id="dealtHeart-pes" data-stat="dealtHeart" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="insightBonus-pes">洞知创伤加成<small>来源：其他</small></label><input type="number" id="insightBonus-pes" data-stat="insightBonus" value="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="insightStack-pes">洞知创伤叠加/行动<small>来源：心相，仅红弩箭SP</small></label><input type="number" id="insightStack-pes" data-stat="insightStack" value="0" step="0.1" disabled title="该角色无此机制" /><span class="unit">%</span></div>
+          </div>
+        </div>
+        <p class="hint">来源说明：同一数值有多个来源时（面板 / 心相 / 角色被动）在结算中直接相加，如暴伤面 = 面板暴伤 + 心相暴伤 + 被动暴伤 + 技能暴伤 − 暴击防御。「洞知创伤叠加/行动」为红弩箭SP 专属机制（每有一次己方行动即叠一层，层数 × 该值加入洞知创伤加成），其余角色无此机制。</p>
+        <p class="hint">公式（实测口径）：创伤面 = 100 + 创伤加成 + 造成伤害提升 − 受创减免 −（群体攻击 ? 受群体伤害降低 : 0）；暴伤面 = 面板暴伤 + 心相/被动暴伤 + 技能暴伤 − 暴击防御；洞知面 = 1 + (洞知创伤加成 + 叠加 − 洞知受创减免)/100；主段 = (攻−防×(1−穿)) × 倍率% × 克制 × 创伤面/100 × 暴伤面/100 × 洞知面 × (1−最终减伤)，逐段取整。37 被动同时作用于「受创减免」与「洞知受创减免」两项。</p>
+        </details>
+      </div>
+      </details>
+    </section>
+
+    <!-- 技能轴编辑（右栏） -->
+    <section>
+      <h2 class="section-title">技能轴</h2>
+      <div class="card axis-box">
+        <div class="axis-toolbar">
+          <button id="addHong">＋ 红弩箭SP·击毁 <small>1点</small></button>
+          <button id="addHongJ">＋ 击毁·判中 <small>1点·判定命中</small></button>
+          <button id="addC37">＋ 37·归谬 <small>1点</small></button>
+          <button id="addC37Free">＋ 37·免点归谬 <small>0点·需【复归原点】</small></button>
+          <button id="addPes">＋ 佩施塔·黑森林 <small>0点·需满层</small></button>
+          <button id="addPesJ">＋ 黑森林·判中 <small>0点·判定命中</small></button>
+          <span id="insPosHint" class="ins-pos" aria-live="polite"></span>
+          <span class="toolbar-gap"></span>
+          <button id="undoBtn" title="撤销上一次技能轴操作（不作用于数值改动）；快捷键 Ctrl+Z">撤销</button>
+          <button id="redoBtn" title="重做被撤销的技能轴操作；快捷键 Ctrl+Shift+Z 或 Ctrl+Y">重做</button>
+          <button id="loadDemo">载入示例轴</button>
+          <button id="clearSeq" class="danger" title="清空（可用撤销找回）">清空</button>
+          <button id="saveCompare" title="把当前全部数值与技能轴存为快照，在下方对比表中并排比较伤害">＋ 存为对比方案</button>
+        </div>
+        <p class="hint chip-ops-hint">触屏速查（无悬停提示）：▲▼ 逐格移动 · ⤒⤓ 移到轴首 / 轴末 · ⧉ 复制 · ✕ 删除 · ◉ / ⤵ 设插入锚点 · 点步骤的序号或名称也可设锚点；资源缩写 点=洞知点 · 佩=佩施塔层数 · 归=复归原点 · 稳=稳态层数 · 队=黑森林队列；逐击伤害行「攻 / 倍率 / 穿透 / 创伤加成 / 暴伤面 / 洞知面」为该击原始属性，悬停（或见下方帮助）有口径说明。</p>
+        <div class="axis-strip-wrap"><div id="axisStrip" class="axis-strip"></div></div>
+        <div class="axis-summary"><span id="axisSummaryText">结算中…</span><span id="insPosSticky" class="ins-pos" aria-hidden="true"></span><button id="jumpResults" class="mini-btn" type="button">↓ 查看计算结果</button></div>
+        <p id="axisListHint" class="hint" hidden></p>
+        <div id="axisList" class="axis-list" role="list"></div>
+        <div class="share-row">
+          <button id="copyCfgText" class="mini-btn" title="把当前全部配置与技能轴复制为一段文本，聊天窗口直接粘贴即可分享，无需文件">复制配置文本（分享用）</button>
+          <button id="pasteCfgText" class="mini-btn" title="粘贴他人发来的配置文本即可导入，无需文件">粘贴配置文本（导入）</button>
+          <span class="hint">免文件分享：复制后聊天窗口直接粘贴发给对方，对方点「粘贴配置文本」即可还原。</span>
+          <span id="shareNotice" class="hint" role="status"></span>
+        </div>
+        <div id="compareBox" class="compare-box"></div>
+        <ul class="help-list">
+          <li>资源标注：点 = 洞知点，佩 = 佩施塔「降低消耗」层数，归 = 37【复归原点】层数，稳 = 【稳态本源创伤】层数，队 = 黑森林增益队列（每份 +创伤加成/穿透：6 层档 +20%/+15%、8 层档 +10%/+7.5%，随「佩施塔入场层数」生效；每份己方洞知咒语结算时消耗 1 次并生效——含击毁 / 归谬 / 免点归谬 / 终结攻击，故把高倍率攻击排在黑森林之后能逐份吃满；佩施塔自身施放仅吃加成、不消耗次数），心✓ = 佩施塔心相已激活。</li>
+          <li>逐击伤害：每个攻击步骤卡内直接显示该击的 期望 / 不暴击 / 暴击 三口径伤害与原始属性（攻击力、倍率、穿透率、创伤加成、暴伤面 / 暴击率、洞知面）。数值即结算的该步实伤；被跳过的步无伤害。轴末终结攻击的三口径伤害在资源条末端的「含终结攻击」chip 上。</li>
+          <li>添加：点上方「＋」按钮添加步骤，默认追加到轴末。带「判中」的步骤 = 声明该次攻击判定命中 → 37 获得 1 层【复归原点】；也可用步骤卡上的「⚪判中 / ✅判中」按钮随时切换标记。</li>
+          <li>指定插入位置：点击某步的序号或技能名 → 新步骤插到其后（再点一次取消）；或点该步的 ◉ → 插到其前（选第 1 步可插成轴首）；点 ⤵ 则显式选为后插锚点（与点击序号 / 名称等效，读屏友好）。卡内其他区域（如伤害数字）点击不改变锚点，可放心选择复制。当前插入位置见上方「已选中 / 插入位置」提示。</li>
+          <li>每步操作：⤒⤓ 移到轴首 / 轴末、▲▼ 逐格移动、⧉ 复制、✕ 删除。聚焦某一步（或其按钮）后，↑↓ 仅在相邻步骤间移动键盘焦点、不改变步骤顺序；调整顺序请用 ▲▼ / ⤒⤓。</li>
+          <li>撤销 / 重做：仅作用于技能轴操作（添加 / 删除 / 移动 / 复制 / 清空 / 载入 / 判中标记切换），不作用于数值面板改动。快捷键 Ctrl+Z 撤销、Ctrl+Shift+Z 或 Ctrl+Y 重做（输入框内不生效）。</li>
+          <li>确定性结算：除暴击期望外无任何随机——游戏内的判定不由模拟器掷骰，是否命中由你的「判中」标记声明；【复归原点】攒满 2/2 再标记也**不会**插队免点归谬（仅提示，游戏内此时会插队），需要免点归谬请手动放入轴。</li>
+        </ul>
+        <details class="help-details">
+          <summary>机制速览 / 结果解读</summary>
+          <p class="hint">机制速览：红弩箭SP每第 3 次击毁变为三连（倍率与暴伤提升见上方「技能倍率」设置）；37 归谬结算后 +1 层稳态（下一发任意己方攻击追加其基础倍率 × 稳态比例 的追伤，比例可在上方「技能倍率」修改，先到先得）；佩施塔：其他友方每次行动后 +1 层（上限 = 基础消耗），满层可 0 点施放黑森林，施放清空层数并换得等量增益队列（上限 = 基础消耗，入队即补满；把攻击排在黑森林之后即可逐份吃满队列；佩施塔自身施放仅吃加成、不消耗次数）；己方行动达 5 / 7 次 → 全队永久加成 +15% / +30%（对其后所有攻击生效，生效通道可在上方选择，可在上方关闭）。行动数口径：所有成功行动均计（击毁 / 归谬 / 免点归谬 / 黑森林），被跳过的步骤不计——终结攻击的「追伤×行动数」与此同口径。</p>
+          <p class="hint">轴末自动结算：红弩箭SP 出手过 → 战斗结束时自动发动终结攻击（倍率、暴伤提升、每行动一次的追伤均见上方「技能倍率」设置，不耗点；终结技自身也计一次行动数），随后退出【弱点洞穿】阶段（红弩箭SP 的洞知阶段，打完所有行动后由终结攻击收尾）。未攒满层数 / 点数不足 / 无层的步骤会被跳过并在预演中标注。</p>
+          <p class="hint">结果解读：明细中 #N 为引擎实际出手序号，「轴 N」为你编排的第 N 步；资源条「N后」即第 N 步结算后的资源，预演与结算完全一致。入场洞知点仅支持 6~10，越界或清空会自动收敛到边界。</p>
+        </details>
+      </div>
+    </section>
+    </div><!-- /insight-cols -->
+
+    <!-- 计算结果 -->
+    <section>
+      <h2 class="section-title">计算结果</h2>
+      <button id="runBtn" class="run-btn">重新结算 · 伤害与执行序列（改动后已自动更新，无需点击）</button>
+      <div id="resultsStatus" class="visually-hidden" aria-live="polite"></div>
+      <div id="results"></div>
+    </section>
+  </main>
+
+  <footer>本工具为玩家自制，数据保存在浏览器本地（localStorage），伤害公式与主计算器一致。</footer>
+
+  <script src="js/insight-sim.js"></script>
+  <script src="js/insight.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>重返未来：1999 伤害计算器</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>重返未来：1999 伤害计算器</h1>
+    <p class="subtitle">每一行 = 角色 × 乘区卡片 × 敌人 → 一个结果；添加多行即可对比伤害</p>
+    <nav class="nav">
+      <a href="index.html" class="active">伤害计算器</a>
+      <a href="battle.html">战斗排轴</a>
+      <a href="cards.html">卡牌编辑</a>
+      <a href="insight.html">洞知模拟器</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 对比行列表 -->
+    <section class="rows-wrap">
+      <h2 class="section-title">计算行</h2>
+      <div id="rows" class="rows"></div>
+      <button id="addRowBtn" class="add-row-btn">＋ 新增对比行</button>
+      <p class="hint">乘区卡片内每个属性左侧的开关决定是否生效；拖动属性左侧的 ⠿ 手柄可在行内或跨行移动。</p>
+    </section>
+
+    <!-- 预设管理 -->
+    <section class="presets-wrap">
+      <h2 class="section-title">预设</h2>
+      <div class="presets-grid">
+        <div class="preset-box" id="schemePresetBox">
+          <h3>完整方案（全部行）</h3>
+          <div class="preset-row">
+            <input type="text" id="schemeNameInput" placeholder="方案名称" />
+            <button data-preset="scheme" data-act="save">保存</button>
+          </div>
+          <div class="preset-row">
+            <select id="schemePresetSelect"></select>
+            <button data-preset="scheme" data-act="load">载入</button>
+            <button data-preset="scheme" data-act="delete" class="danger">删除</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">角色 / 敌人的单独预设：在每行的角色卡、敌人卡底部保存与载入。</p>
+    </section>
+
+  </main>
+
+  <footer>本工具为玩家自制，数据保存在浏览器本地（localStorage）。</footer>
+
+  <script src="js/formula.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

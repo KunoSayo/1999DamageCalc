@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>战斗排轴 - 重返未来：1999 伤害计算器</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>战斗排轴</h1>
+    <p class="subtitle">每个回合设置卡牌与攻击目标，自动按 Buff 状态结算每回合伤害</p>
+    <nav class="nav">
+      <a href="index.html">伤害计算器</a>
+      <a href="battle.html" class="active">战斗排轴</a>
+      <a href="cards.html">卡牌编辑</a>
+      <a href="insight.html">洞知模拟器</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 单位管理 -->
+    <section>
+      <h2 class="section-title">我方单位</h2>
+      <div class="unit-toolbar">
+        <select id="allyPresetSel"></select>
+        <button id="addAllyBtn">＋ 从预设添加</button>
+        <button id="addAllyBlankBtn">＋ 空白单位</button>
+      </div>
+      <div id="allyList" class="unit-grid"></div>
+
+      <h2 class="section-title">敌方单位</h2>
+      <div class="unit-toolbar">
+        <select id="enemyPresetSel"></select>
+        <button id="addEnemyBtn">＋ 从预设添加</button>
+        <button id="addEnemyBlankBtn">＋ 空白单位</button>
+      </div>
+      <div id="enemyList" class="unit-grid"></div>
+    </section>
+
+    <!-- 回合轴 -->
+    <section>
+      <h2 class="section-title">回合轴</h2>
+      <div id="timeline"></div>
+      <button id="addTurnBtn" class="add-row-btn">＋ 新增回合</button>
+    </section>
+
+    <!-- 方案预设 -->
+    <section>
+      <h2 class="section-title">排轴方案</h2>
+      <div class="preset-box">
+        <div class="preset-row">
+          <input type="text" id="schemeNameInput" placeholder="方案名称" />
+          <button id="schemeSaveBtn">保存</button>
+        </div>
+        <div class="preset-row">
+          <select id="schemeSel"></select>
+          <button id="schemeLoadBtn">载入</button>
+          <button id="schemeDeleteBtn" class="danger">删除</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>本工具为玩家自制，数据保存在浏览器本地（localStorage）。</footer>
+
+  <script src="js/formula.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/battle.js"></script>
+</body>
+</html>

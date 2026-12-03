@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>卡牌编辑 - 重返未来：1999 伤害计算器</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>卡牌编辑</h1>
+    <p class="subtitle">编辑卡牌倍率、类型与附带 Buff 效果，供战斗排轴页使用；修改即时保存</p>
+    <nav class="nav">
+      <a href="index.html">伤害计算器</a>
+      <a href="battle.html">战斗排轴</a>
+      <a href="cards.html" class="active">卡牌编辑</a>
+      <a href="insight.html">洞知模拟器</a>
+    </nav>
+  </header>
+
+  <main>
+    <section>
+      <h2 class="section-title">效果（Buff）库</h2>
+      <p class="hint">效果按数值直接加到目标单位的对应属性上（可为负），持续 N 个回合。</p>
+      <div id="buffList" class="lib-list"></div>
+      <button id="addBuffBtn" class="add-row-btn">＋ 新建效果</button>
+    </section>
+
+    <section>
+      <h2 class="section-title">卡牌库</h2>
+      <p class="hint">卡牌定义倍率与附带效果；在排轴页出牌时再选择使用单位与攻击目标。</p>
+      <div id="cardList" class="lib-list"></div>
+      <button id="addCardBtn" class="add-row-btn">＋ 新建卡牌</button>
+    </section>
+  </main>
+
+  <footer>本工具为玩家自制，数据保存在浏览器本地（localStorage）。</footer>
+
+  <script src="js/formula.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/cards.js"></script>
+</body>
+</html>
