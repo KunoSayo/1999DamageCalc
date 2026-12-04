@@ -3,12 +3,12 @@
 //   37：攻击 2326 / 暴伤 237.8+12+15=264.8 / 创伤加成 20.5，群体攻击(800%精神)
 //   红弩箭SP：攻击 2327 / 暴伤 199.5(+60/+80/+100 技能) / 创伤加成 26+8+16=50 /
 //             洞知叠加 6%/己方行动（心相）
-//   佩施塔：攻击 1538 / 暴伤 155.1 / 创伤加成 9，群体黑森林(500%现实)
+//   佩施塔：攻击 1538 / 暴伤 175.1 / 创伤加成 29，群体黑森林(500%现实)
 // 敌方：同 Test.md（现实防 1200 / 精神防 1300 / 受创减免 50 / 最终减伤 30 /
 //       受群体伤害降低 50 / 暴击防御 30）
 //
 // 【从 Test2.md 逐行反推、由本测试验证的机制规则】
-//   1. 佩施塔心相：施放洞知咒语后（含当次自身攻击）全队洞知创伤 +12%（不可叠加）
+//   1. 佩施塔心相：施放洞知咒语「后」全队洞知创伤 +12%（不可叠加；当次自身攻击不吃）
 //      —— 行2 红弩箭SP 54213 = 创伤面150 × 洞知面1.58(=1+(40+6+12)/100)，缺 12 不符
 //   2. 行动 5/7 次永久加成走「洞知创伤加成」通道（+15% / +30% 替换）：
 //      —— 行6/7 (行动5/6) 洞知面含 +15；行8 起 (行动≥7) 含 +30；37 行9/12 (20579→24641) 同证
@@ -17,9 +17,8 @@
 //   4. 佩施塔黑森林为群体攻击（吃「受群体伤害降低 50」）
 //   5. 红弩箭SP 暴伤面板按 199.5 计（显示 199.6，与 Test.md 的 190.1→190 同口径）
 //   6. 三连 = 红弩箭SP 第 3/6 次击毁（行6/行11）；终结技追伤并入主段（150%×13 次行动）
-// 已知残差（本测试明确放行并记录）：行10 佩施塔第二次施放反推创伤面需 +32（首次 +30），
-//   差 2 个百分点的来源未定位（疑与 8 层累计相关）——引擎取 30 时行10 主/稳段各低约 2.5%，
-//   断言按 ≤70 放行；其余 11 行主段、4 段稳态全部 |误差| ≤ 1。
+//   7. 「雪恨」穿透挂给敌方发生在佩施塔自身攻击结算之后：首次施放（队列原为空）自身吃不到穿透
+// 断言口径：全部行 |误差| ≤ 1（不放行任何更大残差）。
 "use strict";
 const S = require('./insight-sim.js');
 
@@ -35,18 +34,17 @@ const cfg = {
   c37Aoe: true,                 // 37 为群体攻击
   terminateChaseSeparate: false,// 终结技追伤并入主段（375257 = 3000%+150%×13 口径）
   pesInsightBuff: 12,           // 佩施塔心相：施放后全队洞知创伤 +12
-  pesSelfQueueFace: 30,         // 佩施塔自身施放创伤面 +30（反推；行10 需 32，见头部残差说明）
   pesAoe: true,                 // 黑森林为群体攻击（Test2 明示）
   stats: {
     // 引擎直读口径（= insight.js engineStats 合并后的值）：
     //   c37 暴伤 237.8+12(心相)+15(被动)=264.8；hong 暴伤按 199.5 计（显示 199.6）、创伤 26+8+16=50
-    c37:  { atk: 2326, critRate: 100, critDmg: 264.8, bonus: 20.5, insightBonus: 40 },
-    hong: { atk: 2327, critRate: 100, critDmg: 199.5, bonus: 50, insightStack: 6, insightBonus: 40 },
-    pes:  { atk: 1538, critRate: 100, critDmg: 155.1, bonus: 9, insightBonus: 0 },
+    c37:  { atk: 2326, critRate: 100, critDmg: 264.8, bonus: 20.5, insightBonus: 0 },
+    hong: { atk: 2327, critRate: 100, critDmg: 199.5, bonus: 50, insightStack: 6, insightBonus: 0 },
+    pes:  { atk: 1538, critRate: 100, critDmg: 175.1, bonus: 29, insightBonus: 0 },
   },
   enemy: {
     def: 1200, defM: 1300,
-    reduce: 50, insightReduce: 40,
+    reduce: 50, insightReduce: 0,   // 洞知受创减免面板 0；37 被动 −40 → 生效 −40（负减免=增伤计入洞知面）
     critDef: 30, aoeReduce: 50, finalReduce: 30,
   },
 };
@@ -66,7 +64,7 @@ const TARGETS = [
   { label: '7 红弩箭SP·击毁',     main: 69653,  ext: null,  tol: 1 },
   { label: '8 红弩箭SP·击毁',     main: 76859,  ext: null,  tol: 1 },
   { label: '9 37·归谬',           main: 24641,  ext: null,  tol: 1 },
-  { label: '10 佩施塔·黑森林',    main: 2802,   ext: 1120,  tol: 70 },   // 反推差 +2 创伤面未定位（见头部说明）
+  { label: '10 佩施塔·黑森林',    main: 2802,   ext: 1120,  tol: 1 },
   { label: '11 红弩箭SP·三连',    main: 133735, ext: null,  tol: 1 },
   { label: '12 37·归谬',          main: 24641,  ext: null,  tol: 1 },
   { label: '13 红弩箭SP·终结技',  main: 375257, ext: 150102, tol: 1 },
@@ -113,7 +111,7 @@ console.assert(atks[1].calc.extDmg === 0 && atks[2].calc.extDmg === 0 && atks[6]
 
 // ---- 新机制逐项断言（从 Test2.md 反推的规则本身）----
 // 1. 佩施塔心相：她施放后（含当次）所有攻击的洞知面含 +12
-console.assert(atks[0].calc.insightParts.pesBuff === 12, '行1：佩施塔当次攻击已带心相 +12');
+console.assert(atks[0].calc.insightParts.pesBuff === 0, '行1：当次自身攻击未吃心相（施放后才生效）');
 console.assert(atks[11].calc.insightParts.pesBuff === 12, '行12：心相持续生效');
 // 2. 永久加成走洞知通道：创伤面不含 perm、洞知面含
 console.assert(atks[5].calc.bonusParts.perm === 0 && atks[5].calc.insightParts.perm === 15, '行6：永久 +15 在洞知通道');

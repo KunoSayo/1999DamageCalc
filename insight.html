@@ -58,14 +58,14 @@
           <div class="field"><label for="cfgPermChannel">行动 5/7 次永久加成生效通道<small>创伤加成面：并入创伤加减面；洞知创伤加成：并入洞知创伤乘区</small></label>
             <select id="cfgPermChannel"><option value="face">创伤加成面</option><option value="insight" selected>洞知创伤加成</option></select>
           </div>
-          <div class="field"><label for="cfgPesInsightBuff">佩施塔心相：施放后全队洞知创伤提升<small>不可叠加；含佩施塔当次攻击，自施放起持续生效</small></label><input type="number" id="cfgPesInsightBuff" min="0" step="0.1" value="12" /><span class="unit">%</span></div>
+          <div class="field"><label for="cfgPesInsightBuff">佩施塔心相：施放后全队洞知创伤提升<small>不可叠加；自施放后生效（当次自身攻击不吃），持续到战斗结束</small></label><input type="number" id="cfgPesInsightBuff" min="0" step="0.1" value="12" /><span class="unit">%</span></div>
           <div class="field"><label for="cfgC37Aoe">37 归谬攻击类型<small>群体会吃「受群体伤害降低」</small></label>
             <select id="cfgC37Aoe"><option value="single">单体</option><option value="aoe" selected>群体</option></select>
           </div>
           <div class="field"><label for="cfgPesAoe">佩施塔黑森林攻击类型<small>群体会吃「受群体伤害降低」</small></label>
             <select id="cfgPesAoe"><option value="single">单体</option><option value="aoe" selected>群体</option></select>
           </div>
-          <div class="field"><label for="cfgPesSelfQueueFace">佩施塔自身施放创伤面加成<small>百分点，替代队列档位份额（穿透仍取档位值）；0 = 吃队列份额；自身施放固定仅吃加成、不消耗队列次数</small></label><input type="number" id="cfgPesSelfQueueFace" min="0" step="0.1" value="30" /><span class="unit">%</span></div>
+          <div class="field"><label for="cfgPesSelfQueueNote">佩施塔自身施放口径<small>固定吃队列创伤份额、不消耗队列次数；「雪恨」穿透在其自身攻击之后才生效（首击吃不到）</small></label><input type="text" id="cfgPesSelfQueueNote" value="固定口径（不可配置）" disabled /></div>
           <div class="field"><label for="cfgTermChase">终结技追伤口径<small>单独结算：稳态 = 终结倍率 × 稳态比例，追伤另成一段、独立取整后计入合计；并入主段：稳态 = 含追伤总倍率 × 稳态比例</small></label>
             <select id="cfgTermChase"><option value="separate">追伤单独结算</option><option value="merged" selected>并入主段</option></select>
           </div>
@@ -77,7 +77,7 @@
           <div class="field"><label for="enemyDef">敌方现实防御</label><input type="number" id="enemyDef" min="0" step="1" value="1200" /></div>
           <div class="field"><label for="enemyDefM">敌方精神防御</label><input type="number" id="enemyDefM" min="0" step="1" value="1300" /></div>
           <div class="field"><label for="enemyReduce">敌方受创减免</label><input type="number" id="enemyReduce" min="0" step="0.1" value="50" /><span class="unit">%</span></div>
-          <div class="field"><label for="enemyInsightReduce">敌方洞知受创减免</label><input type="number" id="enemyInsightReduce" min="0" step="0.1" value="40" /><span class="unit">%</span></div>
+          <div class="field"><label for="enemyInsightReduce">敌方洞知受创减免<small>可为负生效：37 被动 −40 作用于 0 面板 → 生效 −40，负减免按增伤计入洞知面</small></label><input type="number" id="enemyInsightReduce" min="0" step="0.1" value="0" /><span class="unit">%</span></div>
           <div class="field"><label for="enemyCritDef">敌方暴击防御</label><input type="number" id="enemyCritDef" min="0" step="0.1" value="30" /><span class="unit">%</span></div>
           <div class="field"><label for="enemyAoeReduce">敌方受群体攻击伤害降低（创伤面内减点）</label><input type="number" id="enemyAoeReduce" min="0" step="0.1" value="50" /><span class="unit">%</span></div>
           <div class="field"><label for="enemyFinalReduce">敌方最终减伤（×(1−值)）</label><input type="number" id="enemyFinalReduce" min="0" step="0.1" value="30" /><span class="unit">%</span></div>
@@ -112,7 +112,7 @@
             <div class="field"><label for="bonus-c37">创伤加成<small>来源：面板</small></label><input type="number" id="bonus-c37" data-stat="bonus" value="20.5" min="0" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="dealtChar-c37">造成伤害提升<small>来源：角色被动（默认 0）</small></label><input type="number" id="dealtChar-c37" data-stat="dealtChar" value="0" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="dealtHeart-c37">造成伤害提升<small>来源：心相（默认 0）</small></label><input type="number" id="dealtHeart-c37" data-stat="dealtHeart" value="0" step="0.1" /><span class="unit">%</span></div>
-            <div class="field"><label for="insightBonus-c37">洞知创伤加成<small>来源：其他（模板预填 40，可改 0）</small></label><input type="number" id="insightBonus-c37" data-stat="insightBonus" value="40" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="insightBonus-c37">洞知创伤加成<small>来源：其他（默认 0）</small></label><input type="number" id="insightBonus-c37" data-stat="insightBonus" value="0" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="insightStack-c37">洞知创伤叠加/行动<small>来源：心相，仅红弩箭SP</small></label><input type="number" id="insightStack-c37" data-stat="insightStack" value="0" step="0.1" disabled title="该角色无此机制" /><span class="unit">%</span></div>
           </div>
           <div class="char-mini" data-char="hong">
@@ -126,16 +126,16 @@
             <div class="field"><label for="dealtChar-hong">造成伤害提升<small>来源：角色被动（默认 8）</small></label><input type="number" id="dealtChar-hong" data-stat="dealtChar" value="8" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="dealtHeart-hong">造成伤害提升<small>来源：心相（默认 16）</small></label><input type="number" id="dealtHeart-hong" data-stat="dealtHeart" value="16" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="insightStack-hong">洞知创伤叠加/己方行动<small>来源：心相，可叠加</small></label><input type="number" id="insightStack-hong" data-stat="insightStack" value="6" step="0.1" /><span class="unit">%</span></div>
-            <div class="field"><label for="insightBonus-hong">洞知创伤加成<small>来源：其他（模板预填 40，可改 0）</small></label><input type="number" id="insightBonus-hong" data-stat="insightBonus" value="40" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="insightBonus-hong">洞知创伤加成<small>来源：其他（默认 0）</small></label><input type="number" id="insightBonus-hong" data-stat="insightBonus" value="0" step="0.1" /><span class="unit">%</span></div>
           </div>
           <div class="char-mini" data-char="pes">
             <h3>佩施塔</h3>
             <div class="field"><label for="atk-pes">攻击<small>来源：面板</small></label><input type="number" id="atk-pes" data-stat="atk" value="1538" min="0" /></div>
             <div class="field"><label for="critRate-pes">暴击率<small>来源：面板</small></label><input type="number" id="critRate-pes" data-stat="critRate" value="100" min="0" max="100" step="0.1" /><span class="unit">%</span></div>
-            <div class="field"><label for="critDmg-pes">暴击创伤<small>来源：面板</small></label><input type="number" id="critDmg-pes" data-stat="critDmg" value="155.1" min="0" max="1000" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="critDmg-pes">暴击创伤<small>来源：面板</small></label><input type="number" id="critDmg-pes" data-stat="critDmg" value="175.1" min="0" max="1000" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="critHeart-pes">暴击创伤加成<small>来源：心相（默认 0）</small></label><input type="number" id="critHeart-pes" data-stat="critHeart" value="0" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="critPassive-pes">暴击创伤加成<small>来源：角色被动（默认 0）</small></label><input type="number" id="critPassive-pes" data-stat="critPassive" value="0" step="0.1" /><span class="unit">%</span></div>
-            <div class="field"><label for="bonus-pes">创伤加成<small>来源：面板</small></label><input type="number" id="bonus-pes" data-stat="bonus" value="9" min="0" step="0.1" /><span class="unit">%</span></div>
+            <div class="field"><label for="bonus-pes">创伤加成<small>来源：面板</small></label><input type="number" id="bonus-pes" data-stat="bonus" value="29" min="0" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="dealtChar-pes">造成伤害提升<small>来源：角色被动（默认 0）</small></label><input type="number" id="dealtChar-pes" data-stat="dealtChar" value="0" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="dealtHeart-pes">造成伤害提升<small>来源：心相（默认 0）</small></label><input type="number" id="dealtHeart-pes" data-stat="dealtHeart" value="0" step="0.1" /><span class="unit">%</span></div>
             <div class="field"><label for="insightBonus-pes">洞知创伤加成<small>来源：其他</small></label><input type="number" id="insightBonus-pes" data-stat="insightBonus" value="0" step="0.1" /><span class="unit">%</span></div>

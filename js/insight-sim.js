@@ -34,7 +34,7 @@
 //       提升 N%（不可叠加）」——含她当次自身攻击，自施放起持续生效
 //     - permChannel:'insight'：行动 5/7 次永久加成改并入「洞知创伤加成」
 //       通道（默认 'face' 并入创伤加减面）
-//     - pesSelfQueueFace：佩施塔自身施放攻击的创伤面加成改用独立值
+//     - 自身施放无独立创伤面加成：吃队列创伤份额（不可配置）
 //       （百分点；0 = 吃队列档位份额）
 //     - pesAoe：黑森林为群体攻击（吃「受群体伤害降低」）
 // 队列加成的穿透率参与攻防项、创伤加成参与增伤项。
@@ -89,7 +89,6 @@
     const pesChargePen = cfg.pesStacks >= 8 ? 7.5 : 15;
     const pesInsightBuff = Math.max(0, Number(cfg.pesInsightBuff) || 0);           // 心相：施放后全队洞知创伤 +%
     const permChannel = cfg.permChannel === 'insight' ? 'insight' : 'face';        // 永久加成生效通道（默认创伤面）
-    const pesSelfBonusFace = Math.max(0, Number(cfg.pesSelfQueueFace) || 0);       // 自身施放创伤面独立值（0 = 吃队列份额）
     const pesAoe = cfg.pesAoe === true;                                            // 黑森林群体攻击（吃受群体伤害降低）
     let permBonus = 0, perm15 = false, perm30 = false;
     const permFace = () => (permChannel === 'insight' ? 0 : permBonus);            // 并入创伤面的部分（洞知通道时为 0）
@@ -102,7 +101,8 @@
     const passiveReduce = Math.max(0, Number(cfg.passiveReduce) || 0);       // 37 被动：受创减免降低
     const passiveInsightReduce = Math.max(0, Number(cfg.passiveInsightReduce !== undefined ? cfg.passiveInsightReduce : cfg.passiveReduce) || 0); // 37 被动：洞知受创减免降低（缺省同 passiveReduce）
     const enemyReduce = Math.max(0, (Number(enemy.reduce) || 0) - passiveReduce);          // 受创减免（生效值）
-    const enemyInsightReduce = Math.max(0, (Number(enemy.insightReduce) || 0) - passiveInsightReduce); // 洞知受创减免（生效值）
+    // 洞知受创减免（生效值，可为负）：37 被动 −40 作用于 0 面板 → 生效 −40；负减免在洞知面按增伤计入（不钳 0）
+    const enemyInsightReduce = (Number(enemy.insightReduce) || 0) - passiveInsightReduce;
     const enemyAoeDmgDown = Math.max(0, Number(enemy.aoeReduce) || 0);       // 受到群体攻击伤害降低（创伤面内减点数）
     const hongStackPct = Number(userStat('hong', 'insightStack', 0)) || 0;   // 红弩箭SP 每次己方行动的洞知创伤叠加 %
 
@@ -117,7 +117,7 @@
     /* 完整伤害公式（Test.md 实测口径）：
        创伤面 = 100 + 创伤加成 + 造成伤害提升 + 洞知创伤叠加 − 受创减免 − (群体攻击 ? 群体伤害降低 : 0)   [百分点]
        暴伤面 = 面板暴击创伤 + 技能暴伤提升 − 敌方暴击防御                                              [百分点]
-       洞知面 = 洞知创伤加成 − 洞知受创减免                                                             [倍率]
+       洞知面 = 洞知创伤加成 − 洞知受创减免（减免可为负：37 被动把 0 面板压到 −40，负值按增伤计入）[倍率]
        主段   = floor( (攻−防×(1−穿)) × 技能倍率% × 克制系数 × 创伤面/100 × 暴伤面/100 × 洞知面 × (1−最终减伤) )
        稳态段 = floor( (攻−防×(1−穿)) × 稳态倍率% × … 同上 )
        final  = 主段 + 稳态段（Test.md 截图按两段分开显示，0.4 比例已验证） */
@@ -281,40 +281,40 @@
     }
 
     /* 佩施塔黑森林：500%现实；攒满基础消耗层数才可 0 点施放；
-       每层换一份增益队列（上限 = 基础消耗）；自身施放固定「仅吃加成不消耗次数」
-       （pesSelfQueueFace > 0 时创伤面用独立值替代队列份额，穿透仍取档位值）；
-       心相：自本次施放起（含当次攻击）全队洞知创伤提升 */
+       每层换一份增益队列（上限 = 基础消耗）；创伤份额与穿透都在「其攻击之后」叠上：
+       施放前队列已激活（beforeAdd > 0）时自身攻击才吃得到（创伤 +10% / 穿透 +7.5%），
+       首次触发（队列原为空）吃不到自己的加成；自身施放不消耗次数；
+       心相：自本次施放「后」生效（当次自身攻击不吃 +12），其后的咒语才吃到 */
     function castPes() {
       const layers = pesStacks;
       pesStacks = 0;
       const beforeAdd = pesCharges;                         // 入队前的余量
       pesCharges = Math.min(pesBase, beforeAdd + layers);
       const net = pesCharges - beforeAdd;
-      const qNote = '每次 +' + pesChargeA + '%创伤加成 / +' + pesChargePen + '%穿透；每份己方洞知咒语结算时消耗 1 次；自身施放仅吃加成、不消耗次数';
+      const selfPen = beforeAdd > 0 ? pesChargePen : 0;     // 自身攻击可吃的穿透：仅限施放前已激活的份额
+      const qNote = '每次 +' + pesChargeA + '%创伤加成 / +' + pesChargePen + '%穿透；每份己方洞知咒语结算时消耗 1 次；加成在其攻击之后才叠上——队列原为空时佩施塔自身攻击吃不到自己的加成，自身施放也不消耗次数';
       log.push({
         kind: 'pesbuff',
         text: beforeAdd > 0
           ? '佩施塔 0 点施放（移除 ' + layers + ' 层）→ 增益队列原有 ' + beforeAdd + ' 次，补满至 ' + pesCharges + ' 次、净增 ' + net + ' 次（覆盖浪费 ' + (layers - net) + ' 层；' + qNote + '）'
           : '佩施塔 0 点施放（移除 ' + layers + ' 层）→ 增益队列 +' + layers + ' 次（' + qNote + '）',
       });
-      pesBuffed = true;                                     // 心相：含当次自身攻击在内，全队洞知创伤提升
-      if (pesInsightBuff > 0) log.push({ kind: 'buff', text: '佩施塔心相：己方全体洞知创伤提升 +' + pesInsightBuff + '%（不可叠加，自本次施放起生效）' });
       let extra = 0; const parts = [];
       if (ben > 0) { ben--; extra = Math.round(500 * SK.benRate / 100); parts.push({ label: '稳态本源创伤', pct: extra }); }
       const bo = { bonus: permFace(), pen: 0 };
-      if (pesSelfBonusFace > 0) {                           // 自身施放创伤面独立值（不吃队列份额；穿透仍取档位值）
-        bo.bonus += pesSelfBonusFace;
-        bo.pen += pesChargePen;
-        bo.queueBonus = (bo.queueBonus || 0) + pesSelfBonusFace;
+      if (beforeAdd > 0) {                                  // 自身攻击吃的是「施放前已存在」的份额（创伤 +10% / 穿透 +7.5%）；
+        bo.bonus += pesChargeA;                             // 本次施放新添的层在其攻击之后才生效——队列原为空时自身攻击吃不到自己的加成
+        bo.queueBonus = (bo.queueBonus || 0) + pesChargeA;
+        bo.pen += selfPen;
         bo.penSrc = '黑森林队列';
-      } else {
-        takeQueue(bo, true);                                // 自身施放：吃队列加成但不消耗次数
-      }
+      }                                                     // 自身施放不消耗队列次数
       atk({
         char: 'pes', name: '黑森林', base: 500, type: '现实',
         crit: 0, bonus: bo.bonus, bonusQueue: bo.queueBonus || 0, pen: bo.pen, penSrc: bo.penSrc || '', extra, extraParts: parts,
         aoe: pesAoe, free: false, cost: 0,
       });
+      pesBuffed = true;                                     // 心相：自本次施放「后」生效——当次自身攻击不吃 +12，其后的咒语（含她自己的下次施放）才吃到
+      if (pesInsightBuff > 0) log.push({ kind: 'buff', text: '佩施塔心相：己方全体洞知创伤提升 +' + pesInsightBuff + '%（不可叠加，自本次施放后生效）' });
     }
 
     function snap() {

@@ -53,14 +53,21 @@ function report(name, cfg) {
   console.assert(h.calc.crit === 14742, '暴击 5670×2.6 = 14742');
   console.assert(h.calc.final === Math.round(5670 * (1 + 0.5 * (2.6 - 1))), '期望 = 不暴击×(1+暴击率×(乘区-1))');
 }
-// 2) 防御穿透：黑森林队列 +7.5% 穿透参与攻防项（自身施放吃加成不消耗次数）
+// 2) 黑森林队列加成（创伤份额 + 穿透）都在佩施塔自身攻击之后才叠上——首次施放（队列原为空）自身
+//    吃不到自己的加成（份额与穿透均为 0）；其余己方洞知咒语（红弩箭SP击毁等）正常吃队列加成；
+//    自身施放不消耗队列次数
 {
   const r = S.simulate({ points: 10, pesStacks: 8, seq: ['pes'], stats, enemy });
   const p = atksOf(r)[0];
-  console.log('[穿透] 黑森林 pen=' + p.pen + ' → 攻防项 ' + p.calc.atkDef);
-  console.assert(p.pen === 7.5, '队列穿透 7.5%');
-  console.assert(Math.abs(p.calc.atkDef - (1000 - 300 * 0.925)) < 1e-9, '攻防项含穿透 1000-300×0.925');
+  console.log('[队列] 黑森林首击 份额=' + p.calc.bonusParts.queue + '% 穿透=' + p.pen + '% → 攻防项 ' + p.calc.atkDef);
+  console.assert(p.pen === 0, '佩施塔首击吃不到雪恨穿透（加成在其攻击后才叠上）');
+  console.assert(p.calc.bonusParts.queue === 0, '佩施塔首击吃不到队列创伤份额');
+  console.assert(Math.abs(p.calc.atkDef - (1000 - 300)) < 1e-9, '首击攻防项无穿透 1000-300');
   console.assert(p.stAfter.charges === 8, '自身施放不消耗队列次数（剩 8）');
+  const r2 = S.simulate({ points: 10, pesStacks: 8, seq: ['pes', 'hong'], stats, enemy });
+  const h2 = atksOf(r2).find(a => a.char === 'hong');
+  console.assert(h2.pen === 7.5, '后续己方攻击吃队列穿透 7.5%');
+  console.assert(h2.calc.bonusParts.queue === 10, '后续己方攻击吃队列创伤份额 +10%（8 层档）');
 }
 
 const plain = report('常规轴（无判中标记）', mkCfg());
@@ -139,11 +146,12 @@ console.assert(two.sequences.length === 0 && two.totalExpected === 0, '空轴枚
   console.assert(atks[5].calc.bonusParts.perm === 0 && atks[5].calc.insightParts.perm === 15, '洞知通道：perm 在洞知面');
   console.assert(atks.find(a => a.term).calc.insightParts.perm === 30, '洞知通道：终结技 +30 在洞知面');
 }
-// 9) 佩施塔心相：施放后全队洞知面含加成（含自身当次）
+// 9) 佩施塔心相：施放「后」才生效——当次自身攻击不吃 +12，其后的咒语吃到
 {
   const r = S.simulate({ points: 10, pesStacks: 8, seq: ['pes', 'hong'], stats, enemy, pesInsightBuff: 12 });
   const atks = atksOf(r);
-  console.assert(atks[0].calc.insightParts.pesBuff === 12 && atks[1].calc.insightParts.pesBuff === 12, '心相含当次 + 持续生效');
+  console.assert(atks[0].calc.insightParts.pesBuff === 0, '心相当次自身攻击不吃（施放后生效）');
+  console.assert(atks[1].calc.insightParts.pesBuff === 12, '心相在其后的攻击上持续生效');
 }
 
 // 暴击创伤边界：220 面板 + 技能 80 → 乘区 3.0；面板 0 不被吞 → 下限 1.1

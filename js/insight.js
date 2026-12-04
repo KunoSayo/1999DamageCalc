@@ -36,10 +36,9 @@
       passiveInsightReduce: 40,       // 37 被动：敌方洞知受创减免降低 40%
       enablePermGrowths: true,        // 「行动 5/7 次永久加成」实测存在，默认启用
       permChannel: 'insight',         // 永久加成生效通道：洞知创伤加成（实测反推）
-      pesInsightBuff: 12,             // 佩施塔心相：施放后（含当次）全队洞知创伤 +12（不可叠加）
+      pesInsightBuff: 12,             // 佩施塔心相：施放「后」全队洞知创伤 +12（不可叠加；当次自身攻击不吃）
       c37Aoe: true,                   // 37 归谬为群体攻击
       pesAoe: true,                   // 佩施塔黑森林为群体攻击（实测明示）
-      pesSelfQueueFace: 30,           // 佩施塔自身施放创伤面独立值 +30（实测反推；穿透仍取队列档位值）
       terminateChaseSeparate: false,  // 终结技追伤并入主段（截图口径）
       skill: {
         c37Base: 800, hongBase: 900, hongTripleBase: 2000,
@@ -47,11 +46,11 @@
         termBase: 3000, termCrit: 100, termChase: 150, benRate: 40,
       },
       stats: {
-        c37:  { atk: 2326, critRate: 100, critDmg: 237.8, bonus: 20.5, critHeart: 12, critPassive: 15, dealtChar: 0, dealtHeart: 0, insightStack: 0, insightBonus: 40 },
-        hong: { atk: 2327, critRate: 100, critDmg: 199.5, bonus: 26, critHeart: 0, critPassive: 0, dealtChar: 8, dealtHeart: 16, insightStack: 6, insightBonus: 40 },
-        pes:  { atk: 1538, critRate: 100, critDmg: 155.1, bonus: 9, critHeart: 0, critPassive: 0, dealtChar: 0, dealtHeart: 0, insightStack: 0, insightBonus: 0 },
+        c37:  { atk: 2326, critRate: 100, critDmg: 237.8, bonus: 20.5, critHeart: 12, critPassive: 15, dealtChar: 0, dealtHeart: 0, insightStack: 0, insightBonus: 0 },
+        hong: { atk: 2327, critRate: 100, critDmg: 199.5, bonus: 26, critHeart: 0, critPassive: 0, dealtChar: 8, dealtHeart: 16, insightStack: 6, insightBonus: 0 },
+        pes:  { atk: 1538, critRate: 100, critDmg: 175.1, bonus: 29, critHeart: 0, critPassive: 0, dealtChar: 0, dealtHeart: 0, insightStack: 0, insightBonus: 0 },
       },
-      enemy: { def: 1200, defM: 1300, reduce: 50, insightReduce: 40, critDef: 30, aoeReduce: 50, finalReduce: 30 },
+      enemy: { def: 1200, defM: 1300, reduce: 50, insightReduce: 0, critDef: 30, aoeReduce: 50, finalReduce: 30 },   // 洞知受创减免面板 0；37 被动 −40 → 生效 −40（负减免=增伤计入洞知面）
       seq: DEMO_SEQ.slice(),
     };
   }
@@ -115,7 +114,7 @@
     else if (Number(saved.pesStacks) >= 6) cfg.pesStacks = 6;
     for (const [src, obj, keys, clamp] of [
       [saved, cfg, ['kappa', 'passiveReduce', 'passiveInsightReduce'], clampRate],
-      [saved, cfg, ['pesInsightBuff', 'pesSelfQueueFace'], clampBonus],
+      [saved, cfg, ['pesInsightBuff'], clampBonus],
       [saved.enemy || {}, cfg.enemy, ['def', 'defM'], clampDef],
       [saved.enemy || {}, cfg.enemy, ['reduce', 'insightReduce', 'critDef', 'aoeReduce', 'finalReduce'], clampRate],
       [saved.skill || {}, cfg.skill, Object.keys(cfg.skill), clampRateX],
@@ -292,7 +291,7 @@
         points: c.points, pesStacks: c.pesStacks, seq: c.seq,
         kappa: c.kappa, passiveReduce: c.passiveReduce, passiveInsightReduce: c.passiveInsightReduce,
         enablePermGrowths: c.enablePermGrowths, permChannel: c.permChannel, pesInsightBuff: c.pesInsightBuff,
-        c37Aoe: c.c37Aoe, pesAoe: c.pesAoe, pesSelfQueueFace: c.pesSelfQueueFace,
+        c37Aoe: c.c37Aoe, pesAoe: c.pesAoe,
         terminateChaseSeparate: c.terminateChaseSeparate, skill: c.skill,
         stats: { c37: engineStatsOf(c, 'c37'), hong: engineStatsOf(c, 'hong'), pes: engineStatsOf(c, 'pes') },
         enemy: c.enemy,
@@ -567,7 +566,6 @@
     $('cfgPesInsightBuff').value = cfg.pesInsightBuff;
     $('cfgC37Aoe').value = cfg.c37Aoe ? 'aoe' : 'single';
     $('cfgPesAoe').value = cfg.pesAoe ? 'aoe' : 'single';
-    $('cfgPesSelfQueueFace').value = cfg.pesSelfQueueFace;
     $('cfgTermChase').value = cfg.terminateChaseSeparate ? 'separate' : 'merged';
     for (const [id, key] of [['enemyDef', 'def'], ['enemyDefM', 'defM'], ['enemyReduce', 'reduce'], ['enemyInsightReduce', 'insightReduce'], ['enemyCritDef', 'critDef'], ['enemyAoeReduce', 'aoeReduce'], ['enemyFinalReduce', 'finalReduce']]) {
       $(id).value = cfg.enemy[key];
@@ -640,9 +638,7 @@
     registerRestore($('cfgPassiveReduce'), cfg, 'passiveReduce', dc.passiveReduce);
     registerRestore($('cfgPassiveInsightReduce'), cfg, 'passiveInsightReduce', dc.passiveInsightReduce);
     liveNum($('cfgPesInsightBuff'), cfg, 'pesInsightBuff', clampBonus);
-    liveNum($('cfgPesSelfQueueFace'), cfg, 'pesSelfQueueFace', clampBonus);
     registerRestore($('cfgPesInsightBuff'), cfg, 'pesInsightBuff', dc.pesInsightBuff);
-    registerRestore($('cfgPesSelfQueueFace'), cfg, 'pesSelfQueueFace', dc.pesSelfQueueFace);
     $('cfgPerm').addEventListener('change', (e) => { cfg.enablePermGrowths = e.target.value === 'on'; changed(); });
     $('cfgPermChannel').addEventListener('change', (e) => { cfg.permChannel = e.target.value === 'insight' ? 'insight' : 'face'; changed(); });
     $('cfgPesAoe').addEventListener('change', (e) => { cfg.pesAoe = e.target.value === 'aoe'; changed(); });
@@ -710,7 +706,7 @@
       for (const k of Object.keys(d.skill)) cfg.skill[k] = d.skill[k];
       Object.assign(cfg.enemy, d.enemy);
       for (const id of Object.keys(d.stats)) Object.assign(cfg.stats[id], d.stats[id]);
-      for (const k of ['points', 'pesStacks', 'kappa', 'passiveReduce', 'passiveInsightReduce', 'enablePermGrowths', 'permChannel', 'pesInsightBuff', 'c37Aoe', 'pesAoe', 'pesSelfQueueFace', 'terminateChaseSeparate']) cfg[k] = d[k];
+      for (const k of ['points', 'pesStacks', 'kappa', 'passiveReduce', 'passiveInsightReduce', 'enablePermGrowths', 'permChannel', 'pesInsightBuff', 'c37Aoe', 'pesAoe', 'terminateChaseSeparate']) cfg[k] = d[k];
     };
     $('resetStats').addEventListener('click', () => {
       // 数值已是默认（仅技能轴与默认不同）时静默放行，避免「确认后什么都没变」的困惑；比较时排除 seq
@@ -749,7 +745,6 @@
     $('cfgPesInsightBuff').value = cfg.pesInsightBuff;
     $('cfgC37Aoe').value = cfg.c37Aoe ? 'aoe' : 'single';
     $('cfgPesAoe').value = cfg.pesAoe ? 'aoe' : 'single';
-    $('cfgPesSelfQueueFace').value = cfg.pesSelfQueueFace;
     $('cfgTermChase').value = cfg.terminateChaseSeparate ? 'separate' : 'merged';
     for (const [id, key] of [['enemyDef', 'def'], ['enemyDefM', 'defM'], ['enemyReduce', 'reduce'], ['enemyInsightReduce', 'insightReduce'], ['enemyCritDef', 'critDef'], ['enemyAoeReduce', 'aoeReduce'], ['enemyFinalReduce', 'finalReduce']]) {
       $(id).value = cfg.enemy[key];
@@ -777,7 +772,7 @@
   }
 
   /* 导入配置文件：JSON 解析 + 字段级校验后应用（坏档只跳过对应字段，不整体拒绝）；成功 / 近空文件均明确反馈 */
-  const CFG_KEYS = ['seq', 'points', 'pesStacks', 'skill', 'stats', 'enemy', 'kappa', 'passiveReduce', 'passiveInsightReduce', 'enablePermGrowths', 'permChannel', 'pesInsightBuff', 'c37Aoe', 'pesAoe', 'pesSelfQueueFace', 'terminateChaseSeparate'];
+  const CFG_KEYS = ['seq', 'points', 'pesStacks', 'skill', 'stats', 'enemy', 'kappa', 'passiveReduce', 'passiveInsightReduce', 'enablePermGrowths', 'permChannel', 'pesInsightBuff', 'c37Aoe', 'pesAoe', 'terminateChaseSeparate'];
   function importCfgFile(ev) {
     const file = ev.target.files && ev.target.files[0];
     ev.target.value = '';                                   // 允许连续导入同一文件
@@ -1349,7 +1344,7 @@
       points: cfg.points, pesStacks: cfg.pesStacks, seq: cfg.seq,
       kappa: cfg.kappa, passiveReduce: cfg.passiveReduce, passiveInsightReduce: cfg.passiveInsightReduce,
       enablePermGrowths: cfg.enablePermGrowths, permChannel: cfg.permChannel, pesInsightBuff: cfg.pesInsightBuff,
-      c37Aoe: cfg.c37Aoe, pesAoe: cfg.pesAoe, pesSelfQueueFace: cfg.pesSelfQueueFace,
+      c37Aoe: cfg.c37Aoe, pesAoe: cfg.pesAoe,
       terminateChaseSeparate: cfg.terminateChaseSeparate, skill: cfg.skill,
       stats: {
         c37: engineStats('c37'), hong: engineStats('hong'), pes: engineStats('pes'),

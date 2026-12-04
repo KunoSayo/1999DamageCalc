@@ -17,12 +17,12 @@ const cfg = {
   c37Aoe: true,                 // 37 为群体攻击
   terminateChaseSeparate: false, // 终结技截图主段已含 150%×N 追伤
   stats: {
-    c37: { atk: 2326, critRate: 100, critDmg: 244.8, bonus: 0.5, insightBonus: 40 },     // 暴伤 217.8+12+15；创伤 0.5；洞知乘区 1+40/100 = 1.4（40 的来源待确认）
-    hong: { atk: 2169, critRate: 100, critDmg: 190, bonus: 28.5, insightStack: 4.5, insightBonus: 40 }, // 暴伤按 190 计（显示 190.1）；+60/80/100 技能；创伤 8.5+20 造成伤害提升；叠加 4.5/行动；洞知加成 40
+    c37: { atk: 2326, critRate: 100, critDmg: 244.8, bonus: 0.5, insightBonus: 0 },     // 暴伤 217.8+12+15；创伤 0.5；洞知面 +40 来自 37 被动把洞知受创减免压到 −40（负减免=增伤）
+    hong: { atk: 2169, critRate: 100, critDmg: 190, bonus: 28.5, insightStack: 4.5, insightBonus: 0 }, // 暴伤按 190 计（显示 190.1）；+60/80/100 技能；创伤 8.5+20 造成伤害提升；叠加 4.5/行动
   },
   enemy: {
     def: 1200, defM: 1300,          // 现实防御 / 精神防御
-    reduce: 50, insightReduce: 40,  // 受创减免 50 / 洞知受创减免 40（37 被动各 -40 → 10 / 0）
+    reduce: 50, insightReduce: 0,   // 受创减免面板 50（−37 被动 → 10）/ 洞知受创减免面板 0（−37 被动 → −40，负减免=洞知面增伤）
     critDef: 30,                    // 暴击防御 30
     aoeReduce: 50,                  // 受到群体攻击伤害降低 50（创伤面内减 50 点）
     finalReduce: 30,                // 最终减伤 30% → ×0.7
